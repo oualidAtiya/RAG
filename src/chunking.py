@@ -10,7 +10,7 @@ class Chunking:
 
     def read_file(self, path: Path) -> str:
         with open(str(path)) as file:
-            content = "".join(file.readlines())
+            content = file.read()
         return content
 
     def __set_py_chunks(self, max_size: int) -> None:
