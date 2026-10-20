@@ -1,6 +1,6 @@
 from pathlib import Path
 from .chunking import Chunking
-
+from time import time
 
 def get_paths() -> tuple[list[Path]]:
     data = Path("vllm-0.10.1") # handel case when it's not exist
@@ -13,8 +13,10 @@ def get_paths() -> tuple[list[Path]]:
 
 def main() -> None:
     paths = get_paths()
-    chunker = Chunking(paths)
+    start = time()
+    chunker = Chunking(paths, 200)
     py, md, txt = chunker.get_chunks()
-    print(*py, sep="\n===============================================================================================\n")
+    print(time() - start)
+    print(*txt, sep="\n===============================================================================================\n")
 if __name__ == '__main__':
     main()
