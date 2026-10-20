@@ -17,6 +17,6 @@ def main() -> None:
     chunker = Chunking(paths, 200)
     py, md, txt = chunker.get_chunks()
     print(time() - start)
-    print(*txt, sep="\n===============================================================================================\n")
+
 if __name__ == '__main__':
     main()

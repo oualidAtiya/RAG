@@ -1,4 +1,5 @@
 from pathlib import Path
+import json
 
 class ChunkingError(Exception):
     pass
@@ -13,7 +14,7 @@ class Chunking:
         )
         self.md_chunks = self.__get_chunks(
             max_size, paths[1],
-            ["#", "###", "\n\n", "\n", ".", " ", ""]
+            ["###", "##", "#", "\n\n", "\n", ".", " ", ""]
         )
         self.txt_chunks = self.__get_chunks(
             max_size, paths[2],
@@ -96,4 +97,8 @@ class Chunking:
         return chunks
 
     def get_chunks(self) -> None:
+        # just for visual
+        json.dump(self.py_chunks,open("py_chunks.json", mode='w'), indent=4)
+        json.dump(self.md_chunks,open("md_chunks.json", mode='w'), indent=4)
+        json.dump(self.txt_chunks,open("txt_chunks.json", mode='w'), indent=4)
         return self.py_chunks, self.md_chunks, self.txt_chunks
