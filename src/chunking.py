@@ -1,8 +1,8 @@
 from pathlib import Path
-import json
+from .chunk import Chunk
 
 class ChunkingError(Exception):
-    pass
+    ...
 
 class Chunking:
     def __init__(self, paths: tuple[list[Path]], max_size: int) -> None:
@@ -49,21 +49,15 @@ class Chunking:
                 i += 1
         return chunks
 
-    def wrap_chunks(self, chunks: list[str], content: str, path: Path) -> list[dict[str, int | str]]:
+    def wrap_chunks(self, chunks: list[str], path: Path) -> list[Chunk]:
         merged = []
         offest = 0
         for chunk in chunks:
-            merged.append({
-                "file_path": str(path),
-                "content": chunk,
-                "is_match": content[offest:offest+len(chunk)] == chunk,
-                "first_character_index": offest,
-                "last_character_index": offest+len(chunk)
-            })
+            merged.append(Chunk(path, chunk, offest))
             offest += len(chunk)
         return merged
 
-    def __get_chunks(self, max_size: int, paths: list[Path] ,separators: list[str]) -> None:
+    def __get_chunks(self, max_size: int, paths: list[Path] ,separators: list[str]) -> list[Chunk]:
         all_chunks = []
         for path in paths:
             try:
@@ -76,7 +70,7 @@ class Chunking:
             else:
                 chunks = self.get_file_chunks(content, max_size, separators)
                 chunks = self.merge_chunks(chunks, max_size)
-            chunks = self.wrap_chunks(chunks, content, path)
+            chunks = self.wrap_chunks(chunks, path)
             all_chunks.extend(chunks)
         return all_chunks
 
@@ -96,9 +90,5 @@ class Chunking:
                 chunks.extend(self.get_file_chunks(split, max_size, small_separators))
         return chunks
 
-    def get_chunks(self) -> None:
-        # just for visual
-        json.dump(self.py_chunks,open("py_chunks.json", mode='w'), indent=4)
-        json.dump(self.md_chunks,open("md_chunks.json", mode='w'), indent=4)
-        json.dump(self.txt_chunks,open("txt_chunks.json", mode='w'), indent=4)
-        return self.py_chunks, self.md_chunks, self.txt_chunks
+    def get_chunks(self) -> list[Chunk]:
+        return self.py_chunks + self.md_chunks + self.txt_chunks
