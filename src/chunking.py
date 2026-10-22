@@ -1,5 +1,6 @@
 from pathlib import Path
 from .chunk import Chunk
+from tqdm import tqdm
 
 class ChunkingError(Exception):
     ...
@@ -10,15 +11,15 @@ class Chunking:
             raise ChunkingError("max size should not be less than 200")
         self.py_chunks = self.__get_chunks(
             max_size, paths[0],
-            ["class", "def", "\n\n", "\n", " ", ""]
+            ["class", "def", "\n\n", "\n", " ", ""], desc="Python"
         )
         self.md_chunks = self.__get_chunks(
             max_size, paths[1],
-            ["###", "##", "#", "\n\n", "\n", ".", " ", ""]
+            ["###", "##", "#", "\n\n", "\n", ".", " ", ""], desc="Markdown"
         )
         self.txt_chunks = self.__get_chunks(
             max_size, paths[2],
-            ["\n\n", "\n", ".", " ", ""]
+            ["\n\n", "\n", ".", " ", ""], desc="Text"
         )
 
     def read_file(self, path: Path) -> str:
@@ -57,9 +58,9 @@ class Chunking:
             offest += len(chunk)
         return merged
 
-    def __get_chunks(self, max_size: int, paths: list[Path] ,separators: list[str]) -> list[Chunk]:
+    def __get_chunks(self, max_size: int, paths: list[Path] ,separators: list[str], desc: str) -> list[Chunk]:
         all_chunks = []
-        for path in paths:
+        for path in tqdm(paths, desc=f"{desc} Chunking", unit=" File", colour="cyan"):
             try:
                 content = self.read_file(path)
             except:
