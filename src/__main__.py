@@ -1,6 +1,7 @@
 from pathlib import Path
 from .chunking import Chunking
 from .indexing import Indexing
+from .searching import Searching
 from time import time
 import json
 
@@ -14,11 +15,13 @@ def get_paths() -> tuple[list[Path]]:
 def main() -> None:
     paths = get_paths()
     start = time()
-    chunks = Chunking(paths, 200).get_chunks()
+    chunks = Chunking(paths, 2000).get_chunks()
     indexer = Indexing(chunks)
+    searcher = Searching(indexer.idfs, chunks, indexer.inverted_index)
+    result = searcher.search("what's an llm", 5)
+    print(*result, sep="\n")
     print(time() - start)
-    output = open("output.json", mode='w')
-    json.dump(sorted(indexer.terms_idf.items(), key=lambda k: k[1]), output, indent=2)
+    indexer.save()
 
 if __name__ == '__main__':
     main()
