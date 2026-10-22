@@ -8,4 +8,8 @@ class Chunk:
         self.content =  content
         self.first_character_index =  offest
         self.last_character_index =  offest + len(content)
+        self.terms = {}
         Chunk.id += 1
+
+    def __repr__(self):
+        return f"path: {self.file_path[:5]}... , content: {self.content[:3]}..., indexes: ({self.first_character_index}, {self.last_character_index})"
