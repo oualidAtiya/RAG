@@ -2,46 +2,41 @@ from collections import Counter
 import re
 from .chunk import Chunk
 from math import log
+import json
+from tqdm import tqdm
+
 
 class Indexing:
     def __init__(self, chunks: list[Chunk]) -> None:
         self.chunks = chunks
-        self.index: dict[str, dict[str, list[tuple[int, int]]]] = {}
-        self.terms_idf: dict[str, float] = {}
-        self.set_index()
-        self.set_terms_idf()
+        self.idfs: dict[str, float] = {}
+        self.inverted_index: dict[str: list[int]] = {}
+        self.index()
+        self.set_idfs()
 
-    def chunks_to_terms(self) -> dict[int: list[str]]:
+    def index(self) -> None:
         pattern = re.compile("[a-z0-9]+")
-        splited_chunks = {}
-        for chunk in self.chunks:
-            splited_chunks.update({
-                chunk.id: re.findall(pattern, chunk.content.lower())
-            })
-        return splited_chunks
+        for chunk in tqdm(self.chunks, desc="indexing", unit=" Chunk", colour="magenta"):
+            terms = re.findall(pattern, chunk.content.lower())
+            chunk.terms = Counter(terms)
+            for term in set(terms):
+                chunks = self.inverted_index.get(term, False)
+                if not chunks:
+                    self.inverted_index[term] = [chunk.id]
+                else:
+                    self.inverted_index[term].append(chunk.id)
 
-    def set_terms_idf(self) -> None:
+    def save(self) -> None:
+        index_fd = open("index.json", mode='w')
+        idfs_fd = open("idfs.json", mode='w')
+        json.dump(self.inverted_index, index_fd, indent=4)
+        json.dump(self.idfs, idfs_fd, indent=4)
+
+    def set_idfs(self) -> None:
         #idf = log(1 + (N - df + 0.5) / (df + 0.5))
-        terms_idf = {}
-        for term, counts in self.index.items():
-            df = len(counts)
-            N = Chunk.id - 1
-            terms_idf.update({
+        for term, chunks in self.inverted_index.items():
+            df = len(chunks)
+            N = len(self.chunks)
+            self.idfs.update({
                 term: log(1 + (N - df + 0.5) / (df + 0.5))
             })
-        self.terms_idf =  terms_idf
-
-    def set_index(self) -> None:
-        index = {}
-        terms = self.chunks_to_terms()
-        for chunk_id, terms in terms.items():
-            counts = Counter(terms)
-            for term, count in counts.items():
-                elements = index.get(term, False)
-                if not elements:
-                    index.update({
-                        term: [(chunk_id, count)]
-                    })
-                else:
-                    elements.append((chunk_id, count))
-        self.index = index
