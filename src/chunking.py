@@ -1,28 +1,37 @@
 from pathlib import Path
-from .chunk import Chunk
 from tqdm import tqdm
+from itertools import count
 
 class ChunkingError(Exception):
     ...
 
 class Chunking:
-    def __init__(self, paths: tuple[list[Path]], max_size: int) -> None:
+    def __init__(self, max_size: int) -> None:
         if max_size < 200:
             raise ChunkingError("max size should not be less than 200")
+        self.counter = count()
+        self.paths = self.__get_paths()
         self.py_chunks = self.__get_chunks(
-            max_size, paths[0],
+            max_size, self.paths[0],
             ["class", "def", "\n\n", "\n", " ", ""], desc="Python"
         )
         self.md_chunks = self.__get_chunks(
-            max_size, paths[1],
+            max_size, self.paths[1],
             ["###", "##", "#", "\n\n", "\n", ".", " ", ""], desc="Markdown"
         )
         self.txt_chunks = self.__get_chunks(
-            max_size, paths[2],
+            max_size, self.paths[2],
             ["\n\n", "\n", ".", " ", ""], desc="Text"
         )
 
-    def read_file(self, path: Path) -> str:
+    def __get_paths(self) -> tuple[list[Path]]:
+        data = Path("vllm-0.10.1")
+        py_paths = data.rglob("*.py")
+        md_paths = data.rglob("*.md")
+        txt_paths = data.rglob("*.txt")
+        return list(py_paths), list(md_paths), list(txt_paths)
+
+    def __read_file(self, path: Path) -> str:
         with open(str(path)) as file:
             content = file.read()
         return content
@@ -39,7 +48,7 @@ class Chunking:
             left = right
         return splits
 
-    def merge_chunks(self, chunks: list[str], max_size: int) -> list[str]:
+    def __merge_chunks(self, chunks: list[str], max_size: int) -> list[str]:
         i = 0
         while i < len(chunks) - 1:
             merge = "".join(chunks[i:i+2])
@@ -50,32 +59,39 @@ class Chunking:
                 i += 1
         return chunks
 
-    def wrap_chunks(self, chunks: list[str], path: Path) -> list[Chunk]:
+    def __wrap_chunks(self, chunks: list[str], path: Path) -> list[dict[str, str | int]]:
         merged = []
         offest = 0
         for chunk in chunks:
-            merged.append(Chunk(path, chunk, offest))
+            merged.append({
+                "id": next(self.counter),
+                "file_path": str(path),
+                "content": chunk,
+                "first_character_index": offest,
+                "last_character_index": offest + len(chunk),
+                "terms": {}
+            })
             offest += len(chunk)
         return merged
 
-    def __get_chunks(self, max_size: int, paths: list[Path] ,separators: list[str], desc: str) -> list[Chunk]:
+    def __get_chunks(self, max_size: int, paths: list[Path] ,separators: list[str], desc: str) -> list[dict[str, str | int]]:
         all_chunks = []
         for path in tqdm(paths, desc=f"{desc} Chunking", unit=" File", colour="cyan"):
             try:
-                content = self.read_file(path)
+                content = self.__read_file(path)
             except:
                 # decide later should i ignore the error or continue to next files if possible
                 ...
             if len(content) < max_size:
                 chunks = [content]
             else:
-                chunks = self.get_file_chunks(content, max_size, separators)
-                chunks = self.merge_chunks(chunks, max_size)
-            chunks = self.wrap_chunks(chunks, path)
+                chunks = self.__get_file_chunks(content, max_size, separators)
+                chunks = self.__merge_chunks(chunks, max_size)
+            chunks = self.__wrap_chunks(chunks, path)
             all_chunks.extend(chunks)
         return all_chunks
 
-    def get_file_chunks(self, text: str, max_size: int, separators: list[str]) -> list[str]:
+    def __get_file_chunks(self, text: str, max_size: int, separators: list[str]) -> list[str]:
         chunks = []
         current_sep = separators[0]
         if not current_sep:
@@ -88,8 +104,8 @@ class Chunking:
             if len(split) <= max_size:
                 chunks.append(split)
             else:
-                chunks.extend(self.get_file_chunks(split, max_size, small_separators))
+                chunks.extend(self.__get_file_chunks(split, max_size, small_separators))
         return chunks
 
-    def get_chunks(self) -> list[Chunk]:
+    def get_all_chunks(self) -> list[dict[str, str | int]]:
         return self.py_chunks + self.md_chunks + self.txt_chunks
