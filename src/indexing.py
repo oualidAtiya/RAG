@@ -1,8 +1,6 @@
-import re
 import json
 from tqdm import tqdm
 from pathlib import Path
-from collections import Counter
 from math import log
 from .chunking import Chunking
 
@@ -14,16 +12,13 @@ class Indexing:
         self.df: dict[str: list[int]] = {}
 
     def index(self) -> None:
-        pattern = re.compile("[a-z0-9]+")
-        for chunk in tqdm(self.chunks, desc="indexing", unit=" Chunk", colour="magenta"):
-            terms = re.findall(pattern, chunk["content"].lower())
-            chunk['terms'] = Counter(terms)
-            for term in set(terms):
+        for id, chunk in enumerate(tqdm(self.chunks, desc="indexing", unit=" Chunk", colour="magenta")):
+            for term in set(chunk['terms']):
                 chunks = self.df.get(term, False)
                 if not chunks:
-                    self.df[term] = [chunk['id']]
+                    self.df[term] = [id]
                 else:
-                    self.df[term].append(chunk['id'])
+                    self.df[term].append(id)
 
     def save(self) -> None:
         top = Path("data/processed/")
