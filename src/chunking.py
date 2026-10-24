@@ -1,6 +1,8 @@
 from pathlib import Path
 from tqdm import tqdm
 from itertools import count
+from collections import Counter
+import re
 
 class ChunkingError(Exception):
     ...
@@ -25,7 +27,7 @@ class Chunking:
         )
 
     def __get_paths(self) -> tuple[list[Path]]:
-        data = Path("vllm-0.10.1")
+        data = Path("data/raw/vllm-0.10.1")
         py_paths = data.rglob("*.py")
         md_paths = data.rglob("*.md")
         txt_paths = data.rglob("*.txt")
@@ -62,14 +64,14 @@ class Chunking:
     def __wrap_chunks(self, chunks: list[str], path: Path) -> list[dict[str, str | int]]:
         merged = []
         offest = 0
+        pattern = re.compile("[a-z0-9]+")
         for chunk in chunks:
+            terms = re.findall(pattern, chunk.lower())
             merged.append({
-                "id": next(self.counter),
                 "file_path": str(path),
-                "content": chunk,
                 "first_character_index": offest,
                 "last_character_index": offest + len(chunk),
-                "terms": {}
+                "terms": Counter(terms)
             })
             offest += len(chunk)
         return merged
