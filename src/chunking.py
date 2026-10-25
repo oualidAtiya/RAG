@@ -1,33 +1,33 @@
 from pathlib import Path
 from tqdm import tqdm
-from itertools import count
 from collections import Counter
 import re
-
-class ChunkingError(Exception):
-    ...
+from .stop_words import STOP_WORDS
+from .erros import *
 
 class Chunking:
     def __init__(self, max_size: int) -> None:
-        if max_size < 200:
-            raise ChunkingError("max size should not be less than 200")
-        self.counter = count()
+        if not (200 <= max_size <= 2000):
+            raise ChunkingError("max size should be between 200 and 2000")
         self.paths = self.__get_paths()
+        self.total_length = 0
         self.py_chunks = self.__get_chunks(
             max_size, self.paths[0],
-            ["class", "def", "\n\n", "\n", " ", ""], desc="Python"
+            ["\nclass", "\ndef", ""], desc="Python"
         )
         self.md_chunks = self.__get_chunks(
             max_size, self.paths[1],
-            ["###", "##", "#", "\n\n", "\n", ".", " ", ""], desc="Markdown"
+            [""], desc=" Markdown"
         )
         self.txt_chunks = self.__get_chunks(
             max_size, self.paths[2],
-            ["\n\n", "\n", ".", " ", ""], desc="Text"
+            [""], desc=" Text"
         )
 
     def __get_paths(self) -> tuple[list[Path]]:
         data = Path("data/raw/vllm-0.10.1")
+        if not data.exists():
+            raise ChunkingError("data/raw/vllm-0.10.1: Path Not Exist Try Define One")
         py_paths = data.rglob("*.py")
         md_paths = data.rglob("*.md")
         txt_paths = data.rglob("*.txt")
@@ -67,11 +67,17 @@ class Chunking:
         pattern = re.compile("[a-z0-9]+")
         for chunk in chunks:
             terms = re.findall(pattern, chunk.lower())
+            terms = [term for term in terms if term not in STOP_WORDS]
+            terms.extend(re.findall(pattern, path.name.lower()))  
+            len_terms = len(terms)
+            self.total_length += len_terms
+            counts = Counter(terms)
             merged.append({
                 "file_path": str(path),
                 "first_character_index": offest,
                 "last_character_index": offest + len(chunk),
-                "terms": Counter(terms)
+                "terms": counts,
+                "dl": len_terms
             })
             offest += len(chunk)
         return merged
@@ -81,9 +87,10 @@ class Chunking:
         for path in tqdm(paths, desc=f"{desc} Chunking", unit=" File", colour="cyan"):
             try:
                 content = self.__read_file(path)
-            except:
-                # decide later should i ignore the error or continue to next files if possible
-                ...
+            except PermissionError:
+                print(f"{path} Don't have permission will be ignored")
+                continue
+
             if len(content) < max_size:
                 chunks = [content]
             else:
@@ -110,4 +117,7 @@ class Chunking:
         return chunks
 
     def get_all_chunks(self) -> list[dict[str, str | int]]:
-        return self.py_chunks + self.md_chunks + self.txt_chunks
+        all_chunks = self.py_chunks + self.md_chunks + self.txt_chunks
+        if not all_chunks:
+            raise ChunkingError(f"No File Found Have This Extention: (.py, .md, .txt)")
+        return all_chunks
