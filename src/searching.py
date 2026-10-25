@@ -8,7 +8,7 @@ from .models import (
 )
 from pathlib import Path
 from .stop_words import STOP_WORDS
-from .erros import *
+from .errors import *
 
 class Searching:
     def __init__(self) -> None:

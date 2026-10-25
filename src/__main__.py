@@ -1,7 +1,7 @@
 from fire import Fire
 from .cli import Cli
 from time import time
-from .erros import *
+from .errors import *
 from pydantic import ValidationError
 import json
 

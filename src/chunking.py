@@ -3,7 +3,7 @@ from tqdm import tqdm
 from collections import Counter
 import re
 from .stop_words import STOP_WORDS
-from .erros import *
+from .errors import *
 
 class Chunking:
     def __init__(self, max_size: int) -> None:
