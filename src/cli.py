@@ -19,5 +19,6 @@ class Cli:
     @staticmethod
     def search_dataset(dataset_path: str, k: int, save_directory: int) -> None:
         searcher = Searching()
+        searcher.load_indexing_data()
         results = searcher.search_dataset(dataset_path, k)
         searcher.save(results, save_directory)
