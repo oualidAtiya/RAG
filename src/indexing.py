@@ -7,7 +7,9 @@ from .chunking import Chunking
 
 class Indexing:
     def __init__(self, max_size: int) -> None:
-        self.chunks = Chunking(max_size).get_all_chunks()
+        self.chunking = Chunking(max_size)
+        self.chunks = self.chunking.get_all_chunks()
+        self.dl_avg = self.chunking.total_length / len(self.chunks)
         self.idfs: dict[str, float] = {}
         self.df: dict[str: list[int]] = {}
 
@@ -26,10 +28,10 @@ class Indexing:
         with open(top / "df.json", mode='w') as fb:
             json.dump(self.df, fb)
         with open(top / "chunks.json", mode='w') as fb:
-            json.dump(self.chunks, fb, indent=4)
+            json.dump({"chunks": self.chunks, "dl_avg": self.dl_avg}, fb, indent=4)
         with open(top / "idfs.json", mode='w') as fb:
             json.dump(self.idfs, fb, indent=4)
-
+        print("\033[1;35mIngestion complete! Indices saved under data/processed/\033[0m")
 
     def set_idfs(self) -> None:
         #idf = log(1 + (N - df + 0.5) / (df + 0.5))
