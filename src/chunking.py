@@ -13,15 +13,15 @@ class Chunking:
         self.total_length = 0
         self.py_chunks = self.__get_chunks(
             max_size, self.paths[0],
-            ["\nclass", "\ndef", ""], desc="Python"
+            ["\nclass", "\ndef", "\n\n", ""], desc="Python"
         )
         self.md_chunks = self.__get_chunks(
             max_size, self.paths[1],
-            [""], desc=" Markdown"
+            ["\n##", ""], desc=" Markdown"
         )
         self.txt_chunks = self.__get_chunks(
             max_size, self.paths[2],
-            [""], desc=" Text"
+            ["\n\n", ""], desc=" Text"
         )
 
     def __get_paths(self) -> tuple[list[Path]]:
@@ -34,7 +34,7 @@ class Chunking:
         return list(py_paths), list(md_paths), list(txt_paths)
 
     def __read_file(self, path: Path) -> str:
-        with open(str(path)) as file:
+        with open(str(path), encoding="utf-8") as file:
             content = file.read()
         return content
 

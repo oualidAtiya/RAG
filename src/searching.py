@@ -19,7 +19,7 @@ class Searching:
 
     def load_file(self, path: str) -> dict:
         try:
-            with open(path) as file:
+            with open(path, encoding="utf-8") as file:
                 return json.load(file)
         except IsADirectoryError:
             raise SearchingError(f"{path} is a directory please run indexing first")
@@ -88,12 +88,16 @@ class Searching:
             score = self.bm25(id, question_terms)
             heapq.heappush(heap_chunks, (-score, id))
 
+        top_k = []
+        if heap_chunks:
+            top_k = [heapq.heappop(heap_chunks) for _ in range(k)]
+
         search_results = [
             MinimalSource(
                 file_path=self.chunks[chunk_id]["file_path"],
                 first_character_index=self.chunks[chunk_id]["first_character_index"],
                 last_character_index=self.chunks[chunk_id]["last_character_index"]
             )
-            for _, chunk_id in heap_chunks[:k]
+            for _, chunk_id in top_k
         ]
         return search_results
