@@ -5,8 +5,13 @@ K = 5
 QUESTION = "def vllms class ."
 TYPE = public
 
+run : install index
+
 install:
 	uv sync
+
+debug:
+	$(MANAGER) -m pdb -m src 
 
 index :
 	$(MANAGER) -m src index $(SIZE)
