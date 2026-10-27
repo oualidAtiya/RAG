@@ -1,5 +1,6 @@
 from .searching import Searching
 from .indexing import Indexing
+from .recall import Recall
 
 class Cli:
     @staticmethod
@@ -16,6 +17,12 @@ class Cli:
         indexer.index()
         indexer.set_idfs()
         indexer.save()
+
+    @staticmethod
+    def evaluate(student_search_results_path: str, dataset_path: str) -> None:
+        recall = Recall(student_search_results_path, dataset_path)
+        recall.load_data()
+        recall.evaluate_all()
 
     @staticmethod
     def search_dataset(dataset_path: str, k: int, save_directory: int) -> None:

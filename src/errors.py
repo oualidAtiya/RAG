@@ -3,3 +3,6 @@ class ChunkingError(Exception):
 
 class SearchingError(Exception):
     ...
+
+class RecallError(Exception):
+    ...

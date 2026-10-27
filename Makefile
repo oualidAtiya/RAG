@@ -25,10 +25,15 @@ search_dataset_code:
 search:
 	$(MANAGER) -m src search $(QUESTION) $(K)
 
-evaluate_code_search: search_dataset_code
+my_evaluate_code: search_dataset_code
+	$(MANAGER)  -m src evaluate ./data/output/search_results/results.json ./datasets_public/$(TYPE)/AnsweredQuestions/dataset_code_$(TYPE).json
+my_evaluate_docs: search_dataset_docs
+	$(MANAGER)  -m src evaluate ./data/output/search_results/results.json ./datasets_public/$(TYPE)/AnsweredQuestions/dataset_docs_$(TYPE).json
+
+evaluate_code_search:
 	./moulinette-ubuntu evaluate_student_search_results ./data/output/search_results/results.json ./datasets_public/$(TYPE)/AnsweredQuestions/dataset_code_$(TYPE).json
 
-evaluate_docs_search: search_dataset_docs
+evaluate_docs_search:
 	./moulinette-ubuntu evaluate_student_search_results ./data/output/search_results/results.json ./datasets_public/$(TYPE)/AnsweredQuestions/dataset_docs_$(TYPE).json
 
 clean:
