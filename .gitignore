@@ -4,3 +4,4 @@ src/__py*
 .python*
 .venv
 llm_sdk
+.vs*
