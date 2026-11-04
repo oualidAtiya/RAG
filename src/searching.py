@@ -41,8 +41,8 @@ class Searching:
     def save(self, results: StudentSearchResults, save_directory: str) -> None:
         output = Path(save_directory)
         output.mkdir(exist_ok=True, parents=True)
-        fb = open(output / "results.json", mode='w')
-        json.dump(results.model_dump(), fb, indent=4)
+        with open(output / "results.json", mode='w') as fb:
+            json.dump(results.model_dump(), fb, indent=4)
         print(f"\033[1;32mSaved student_search_results to {save_directory}\033[0m")
 
     def search_dataset(self, dataset_path: str, k: int) -> StudentSearchResults:
