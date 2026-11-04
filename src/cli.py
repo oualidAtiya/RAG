@@ -14,11 +14,11 @@ class Cli:
 
     @staticmethod
     def answer(query: str, k: int):
-        generation = Generation()
         searcher = Searching()
         searcher.load_indexing_data()
         sources = searcher.search(query, k)
-        generation.answer(query, k, sources)
+        generation = Generation()
+        generation.answer(query, sources)
 
     @staticmethod
     def index(max_chunk_size: int) -> None:
