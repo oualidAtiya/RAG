@@ -6,3 +6,6 @@ class SearchingError(Exception):
 
 class RecallError(Exception):
     ...
+
+class GenerationError(Exception):
+    ...

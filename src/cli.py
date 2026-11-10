@@ -13,13 +13,19 @@ class Cli:
             print(f"{chunk.file_path}\033[0;1;33m [{chunk.first_character_index}:{chunk.last_character_index}]\033[0m")
 
     @staticmethod
-    def answer(query: str, k: int):
+    def answer(query: str, k: int) -> None:
         searcher = Searching()
         searcher.load_indexing_data()
         sources = searcher.search(query, k)
         generation = Generation()
         answer = generation.answer(query, sources)
-        print(answer)
+        print(f"\033[1;35mQuestion: {query.capitalize()}\n\033[1;36mAnswer: {answer}\033[0m")
+
+    @staticmethod
+    def answer_dataset(student_search_results_path: str, save_directory: str) -> None:
+        generation = Generation()
+        results = generation.answer_datasets(student_search_results_path)
+        generation.save(results, save_directory)
 
     @staticmethod
     def index(max_chunk_size: int) -> None:

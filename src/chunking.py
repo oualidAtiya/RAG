@@ -17,11 +17,11 @@ class Chunking:
         )
         self.md_chunks = self.__get_chunks(
             max_size, self.paths[1],
-            ["\n##", ""], desc=" Markdown"
+            ["\n##", ""], desc="Markdown"
         )
         self.txt_chunks = self.__get_chunks(
             max_size, self.paths[2],
-            ["\n\n", ""], desc=" Text"
+            ["\n\n", ""], desc="Text"
         )
 
     def __get_paths(self) -> tuple[list[Path]]:

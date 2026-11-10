@@ -2,7 +2,7 @@ MANAGER = uv run python3
 OUTPUT = ./data/output/search_results
 SIZE = 2000
 K = 5
-QUESTION = "def vllms class ."
+QUESTION = "what's an llm?"
 TYPE = public
 
 run : install index
@@ -25,16 +25,18 @@ search_dataset_code:
 
 answer:
 	$(MANAGER) -m src answer $(QUESTION) $(K)
-
+answer_datasets:
+	$(MANAGER) -m src answer_dataset $(OUTPUT)/search_results.json  $(OUTPUT)
+	
 my_evaluate_code: search_dataset_code
-	$(MANAGER)  -m src evaluate ./data/output/search_results/results.json ./datasets_public/$(TYPE)/AnsweredQuestions/dataset_code_$(TYPE).json
+	$(MANAGER) -m src evaluate $(OUTPUT)/search_results.json ./datasets_public/$(TYPE)/AnsweredQuestions/dataset_code_$(TYPE).json
 my_evaluate_docs: search_dataset_docs
-	$(MANAGER)  -m src evaluate ./data/output/search_results/results.json ./datasets_public/$(TYPE)/AnsweredQuestions/dataset_docs_$(TYPE).json
+	$(MANAGER) -m src evaluate $(OUTPUT)/search_results.json ./datasets_public/$(TYPE)/AnsweredQuestions/dataset_docs_$(TYPE).json
 
 evaluate_code_search:
-	./moulinette-ubuntu evaluate_student_search_results ./data/output/search_results/results.json ./datasets_public/$(TYPE)/AnsweredQuestions/dataset_code_$(TYPE).json
+	./moulinette-ubuntu evaluate_student_search_results $(OUTPUT)/search_results.json ./datasets_public/$(TYPE)/AnsweredQuestions/dataset_code_$(TYPE).json
 evaluate_docs_search:
-	./moulinette-ubuntu evaluate_student_search_results ./data/output/search_results/results.json ./datasets_public/$(TYPE)/AnsweredQuestions/dataset_docs_$(TYPE).json
+	./moulinette-ubuntu evaluate_student_search_results $(OUTPUT)/search_results.json ./datasets_public/$(TYPE)/AnsweredQuestions/dataset_docs_$(TYPE).json
 
 clean:
 	@find . -type d -name __pycache__ -exec rm -rf {} +

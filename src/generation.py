@@ -1,10 +1,20 @@
 from transformers import AutoTokenizer, pipeline
-from .models import MinimalSource, MinimalAnswer
-
+from .models import (
+    MinimalSource, MinimalAnswer, 
+    StudentSearchResults, StudentSearchResultsAndAnswer
+)
+from json import JSONDecodeError, loads, dump
+from pathlib import Path
+from .errors import *
+from pydantic import ValidationError
+from tqdm import tqdm
 
 class Generation:
-    def __init__(self, model_name="Qwen/Qwen3-0.6B"):
-        self.model_name = model_name
+    def __init__(self, model_name: str ="Qwen/Qwen3-0.6B") -> None:
+        self.pipeline = pipeline(
+            task="text-generation", model=model_name,
+            return_full_text=False
+        )
         self.tokenizer = AutoTokenizer.from_pretrained(model_name)
         self.context_window = 32768
         self.sources_max_length = 10000
@@ -46,13 +56,19 @@ class Generation:
             "3. Keep the answer short and direct.\n"
         )
         prompt = f"Sources:\n{sources}\n\nQuestion: {query}"
-        messages = [
+        return [
             {"role": "system", "content": system_prompt},
             {"role": "user", "content": prompt},
         ]
-        return messages
 
-    def answer(self, query: str, sources: list[MinimalSource]) -> MinimalAnswer:
+    def save(self, results: StudentSearchResultsAndAnswer, save_directory: str) -> None:
+        path = Path(save_directory)
+        path.mkdir(exist_ok=True, parents=True)
+        with open(path / "answer_results.json", mode="w") as file:
+            dump(results.model_dump(), file, indent=4)
+        print(f"\033[1;32mSaved student_search_results_answers to {save_directory}\033[0m")
+
+    def answer(self, query: str, sources: list[MinimalSource]) -> str:
         f_sources = self.format_sources(sources)
         prompt = self.build_prompt(query, f_sources)
         context = self.tokenizer.apply_chat_template(
@@ -61,10 +77,30 @@ class Generation:
             add_generation_prompt=True,
             enable_thinking=False
         )
-        pipe = pipeline(task="text-generation", model=self.model_name, return_full_text=False)
-        results = pipe(context)[0]['generated_text']
-        return MinimalAnswer(question_id="default", question=query, retrieved_sources=sources, answer=results)
-   
-if __name__ == "__main__":
-    g = Generation()
-    g.answer()
+        results = self.pipeline(context)[0]['generated_text']
+        return results
+
+    def answer_datasets(self, results_path: str) -> StudentSearchResultsAndAnswer:
+        try:
+            data = self.read_file(results_path)
+            json_data = loads(data)
+            search_results = StudentSearchResults(**json_data)
+        except (FileNotFoundError, PermissionError, IsADirectoryError):
+            raise GenerationError("error from generation (file)")
+        except JSONDecodeError:
+            raise GenerationError("error from generation (json)")
+        except ValidationError:
+            raise GenerationError("error from generation (pydantic)")
+
+        questions = search_results.search_results
+        minimal_answer_results = []
+        for query in tqdm(questions, colour="#F52776",unit=" Question"):
+            answer = self.answer(query.question, query.retrieved_sources)
+            minimal_answer_results.append(MinimalAnswer(
+                question_id = query.question_id,
+                question = query.question,
+                retrieved_sources=query.retrieved_sources,
+                answer=answer
+            ))
+            break
+        return StudentSearchResultsAndAnswer(search_results=minimal_answer_results, k=search_results.k)

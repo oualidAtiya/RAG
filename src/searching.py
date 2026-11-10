@@ -22,16 +22,16 @@ class Searching:
             with open(path, encoding="utf-8") as file:
                 return json.load(file)
         except IsADirectoryError:
-            raise SearchingError(f"{path} is a directory please run indexing first")
+            raise SearchingError(f"{path} is a directory.")
         except PermissionError:
-            raise SearchingError(f"{path} Don't have read permission please run indexing first")
+            raise SearchingError(f"{path} Don't have read permission.")
         except FileNotFoundError:
-            raise SearchingError(f"{path} file not found please run indexing first")
+            raise SearchingError(f"{path} file not found please make sure it's exists.")
 
     def load_indexing_data(self) -> None:
             data_path = Path("data/processed/")
             if not data_path.exists():
-                raise SearchingError(f"{data_path} Don't Exist Please Run indexing First")
+                raise SearchingError(f"{data_path} Don't Exist Please run make index first.")
             self.idfs = self.load_file(data_path / "idfs.json")
             self.df = self.load_file(data_path /"df.json")
             data = self.load_file(data_path / "chunks.json")
@@ -41,7 +41,7 @@ class Searching:
     def save(self, results: StudentSearchResults, save_directory: str) -> None:
         output = Path(save_directory)
         output.mkdir(exist_ok=True, parents=True)
-        with open(output / "results.json", mode='w') as fb:
+        with open(output / "search_results.json", mode='w') as fb:
             json.dump(results.model_dump(), fb, indent=4)
         print(f"\033[1;32mSaved student_search_results to {save_directory}\033[0m")
 
