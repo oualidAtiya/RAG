@@ -18,7 +18,8 @@ class Cli:
         searcher.load_indexing_data()
         sources = searcher.search(query, k)
         generation = Generation()
-        generation.answer(query, sources)
+        answer = generation.answer(query, sources)
+        print(answer)
 
     @staticmethod
     def index(max_chunk_size: int) -> None:

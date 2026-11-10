@@ -1,5 +1,9 @@
 __py*
-data*
+data/processed
+data/raw/vllm-0.10.1
+data/output
+moulinette-ubuntu
+datasets*
 src/__py*
 .python*
 .venv

@@ -1,33 +1,15 @@
-from transformers import AutoModelForCausalLM, AutoTokenizer
-from .models import MinimalSource
-import torch
+from transformers import AutoTokenizer, pipeline
+from .models import MinimalSource, MinimalAnswer
+
 
 class Generation:
     def __init__(self, model_name="Qwen/Qwen3-0.6B"):
+        self.model_name = model_name
         self.tokenizer = AutoTokenizer.from_pretrained(model_name)
-        self.model = AutoModelForCausalLM.from_pretrained(model_name)
         self.context_window = 32768
         self.sources_max_length = 10000
         self.free_context = self.context_window - self.sources_max_length
-        self.end_token = self.tokenizer.encode("<|im_end|>")
 
-    def argmax(self, logits: list[float]):
-        return max(enumerate(logits), key=lambda x: x[1])[0]
-
-    def encode(self, text: str) -> list[int]:
-        tokens_ids = self.tokenizer.encode(text)
-        return tokens_ids
-
-    def decode(self, ids: list[int]) -> str:
-        decoded_text = self.tokenizer.decode(ids)
-        return decoded_text
-
-    def get_logits(self, context: list[int]) -> list[float]:
-        tensor_ids = torch.tensor([context], device=self.model.device)
-
-        with torch.no_grad():
-             logits = self.model(tensor_ids).logits[0][-1].tolist()
-        return logits
 
     def read_file(self, path: str) -> str:
         with open(path, encoding="utf-8") as file:
@@ -70,27 +52,18 @@ class Generation:
         ]
         return messages
 
-    def answer(self, query: str, sources: list[MinimalSource]) -> None:
+    def answer(self, query: str, sources: list[MinimalSource]) -> MinimalAnswer:
         f_sources = self.format_sources(sources)
         prompt = self.build_prompt(query, f_sources)
         context = self.tokenizer.apply_chat_template(
             prompt,
-            tokenize=True,
+            tokenize=False,
             add_generation_prompt=True,
             enable_thinking=False
-        )['input_ids']
-
-        current_context_length = len(context)
-        print(current_context_length)
-        # while current_context_length < self.free_context:
-        #     logits = self.get_logits(context)
-        #     next_token_id = self.argmax(logits)
-        #     if next_token_id == self.end_token:
-        #         break
-        #     token = self.decode(next_token_id)
-        #     print(token, end="", flush=True)
-        #     context.append(next_token_id)
-        #     current_context_length += 1
+        )
+        pipe = pipeline(task="text-generation", model=self.model_name, return_full_text=False)
+        results = pipe(context)[0]['generated_text']
+        return MinimalAnswer(question_id="default", question=query, retrieved_sources=sources, answer=results)
    
 if __name__ == "__main__":
     g = Generation()
