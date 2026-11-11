@@ -9,3 +9,4 @@ src/__py*
 .venv
 llm_sdk
 .vs*
+.mypy*

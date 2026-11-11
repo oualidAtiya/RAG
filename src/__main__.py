@@ -9,9 +9,6 @@ def format_errors(errs: dict) -> None:
     for err in errs:
         if (err.get('msg', False)):
             print(f"\033[1;96mMessage ({err.get('loc')}): {err.get('msg')}\033[0m")
-        # if (err.get('type', False)):
-        #     print(f"\033[1;92mError Type: {err.get('type')}")
-        # print("\033[93m--" * 30)
 
 def main() -> None:
     start = time()

@@ -1,5 +1,6 @@
 MANAGER = uv run python3
-OUTPUT = ./data/output/search_results
+SEARCH_OUTPUT = ./data/output/search_results
+ANSWER_OUTPUT = ./data/output/search_results_and_answer
 SIZE = 2000
 K = 5
 QUESTION = "what's an llm?"
@@ -19,25 +20,29 @@ index:
 search:
 	$(MANAGER) -m src search $(QUESTION) $(K)
 search_dataset_docs:
-	$(MANAGER) -m src search_dataset ./datasets_public/$(TYPE)/UnansweredQuestions/dataset_docs_$(TYPE).json $(K) $(OUTPUT)
+	$(MANAGER) -m src search_dataset ./datasets_public/$(TYPE)/UnansweredQuestions/dataset_docs_$(TYPE).json $(K) $(SEARCH_OUTPUT)
 search_dataset_code:
-	$(MANAGER) -m src search_dataset ./datasets_public/$(TYPE)/UnansweredQuestions/dataset_code_$(TYPE).json $(K) $(OUTPUT)
+	$(MANAGER) -m src search_dataset ./datasets_public/$(TYPE)/UnansweredQuestions/dataset_code_$(TYPE).json $(K) $(SEARCH_OUTPUT)
 
 answer:
 	$(MANAGER) -m src answer $(QUESTION) $(K)
 answer_datasets:
-	$(MANAGER) -m src answer_dataset $(OUTPUT)/search_results.json  $(OUTPUT)
+	$(MANAGER) -m src answer_dataset $(SEARCH_OUTPUT)/search_results.json  $(ANSWER_OUTPUT)
 	
 my_evaluate_code: search_dataset_code
-	$(MANAGER) -m src evaluate $(OUTPUT)/search_results.json ./datasets_public/$(TYPE)/AnsweredQuestions/dataset_code_$(TYPE).json
+	$(MANAGER) -m src evaluate $(SEARCH_OUTPUT)/search_results.json ./datasets_public/$(TYPE)/AnsweredQuestions/dataset_code_$(TYPE).json
 my_evaluate_docs: search_dataset_docs
-	$(MANAGER) -m src evaluate $(OUTPUT)/search_results.json ./datasets_public/$(TYPE)/AnsweredQuestions/dataset_docs_$(TYPE).json
+	$(MANAGER) -m src evaluate $(SEARCH_OUTPUT)/search_results.json ./datasets_public/$(TYPE)/AnsweredQuestions/dataset_docs_$(TYPE).json
 
 evaluate_code_search:
-	./moulinette-ubuntu evaluate_student_search_results $(OUTPUT)/search_results.json ./datasets_public/$(TYPE)/AnsweredQuestions/dataset_code_$(TYPE).json
+	./moulinette-ubuntu evaluate_student_search_results $(SEARCH_OUTPUT)/search_results.json ./datasets_public/$(TYPE)/AnsweredQuestions/dataset_code_$(TYPE).json
 evaluate_docs_search:
-	./moulinette-ubuntu evaluate_student_search_results $(OUTPUT)/search_results.json ./datasets_public/$(TYPE)/AnsweredQuestions/dataset_docs_$(TYPE).json
+	./moulinette-ubuntu evaluate_student_search_results $(SEARCH_OUTPUT)/search_results.json ./datasets_public/$(TYPE)/AnsweredQuestions/dataset_docs_$(TYPE).json
 
 clean:
 	@find . -type d -name __pycache__ -exec rm -rf {} +
 	@find . -type d -name .mypy_cache -exec rm -rf {} +
+
+lint: 
+	--uv run flake8 src/.
+	uv run mypy src/. --warn-return-any --warn-unused-ignores --ignore-missing-imports --disallow-untyped-defs --check-untyped-defs

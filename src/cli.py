@@ -28,7 +28,7 @@ class Cli:
         generation.save(results, save_directory)
 
     @staticmethod
-    def index(max_chunk_size: int) -> None:
+    def index(max_chunk_size: int = 2000) -> None:
         indexer = Indexing(max_chunk_size)
         indexer.index()
         indexer.set_idfs()
