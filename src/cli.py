@@ -30,7 +30,8 @@ class Cli:
     @staticmethod
     def index(max_chunk_size: int = 2000) -> None:
         indexer = Indexing(max_chunk_size)
-        indexer.index()
+        indexer.lexical_indexing()
+        indexer.semantic_indexing()
         indexer.set_idfs()
         indexer.save()
 

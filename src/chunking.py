@@ -13,15 +13,15 @@ class Chunking:
         self.total_length = 0
         self.py_chunks = self.__get_chunks(
             max_size, self.paths[0],
-            ["\nclass", "\ndef", "\n\n", ""], desc="Python"
+            ["\nclass", "\ndef", "\n\n", ""], desc="python"
         )
         self.md_chunks = self.__get_chunks(
             max_size, self.paths[1],
-            ["\n##", ""], desc="Markdown"
+            ["\n##", ""], desc="markdown"
         )
         self.txt_chunks = self.__get_chunks(
             max_size, self.paths[2],
-            ["\n\n", ""], desc="Text"
+            ["\n\n", ""], desc="text"
         )
 
     def __get_paths(self) -> tuple[list[Path]]:
@@ -77,6 +77,7 @@ class Chunking:
                 "first_character_index": offest,
                 "last_character_index": offest + len(chunk),
                 "terms": counts,
+                "content": chunk.lower(),
                 "dl": len_terms
             })
             offest += len(chunk)

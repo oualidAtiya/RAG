@@ -3,6 +3,7 @@ from tqdm import tqdm
 from pathlib import Path
 from math import log
 from .chunking import Chunking
+from sentence_transformers import SentenceTransformer
 
 
 class Indexing:
@@ -10,17 +11,25 @@ class Indexing:
         self.chunking = Chunking(max_size)
         self.chunks = self.chunking.get_all_chunks()
         self.dl_avg = self.chunking.total_length / len(self.chunks)
+        self.embedding_model = SentenceTransformer("all-MiniLM-L6-v2")
         self.idfs: dict[str, float] = {}
         self.df: dict[str: list[int]] = {}
+        self.vector_index: dict[int, list[float]] = {}
 
-    def index(self) -> None:
-        for id, chunk in enumerate(tqdm(self.chunks, desc="indexing", unit=" Chunk", colour="magenta")):
+    def lexical_indexing(self) -> None:
+        for id, chunk in enumerate(tqdm(self.chunks, desc="lexical indexing", unit=" Chunk", colour="magenta")):
             for term in set(chunk['terms']):
                 chunks = self.df.get(term, False)
                 if not chunks:
                     self.df[term] = [id]
                 else:
                     self.df[term].append(id)
+
+    def semantic_indexing(self) -> None:
+        chunks = [chunk['content'].strip() for chunk in self.chunks]
+        embeddings = self.embedding_model.encode(chunks, show_progress_bar=True, batch_size=128)
+        for id, embedding in enumerate(embeddings):
+            self.vector_index[id] = embedding.tolist()
 
     def save(self) -> None:
         top = Path("data/processed/")
@@ -31,13 +40,16 @@ class Indexing:
             json.dump({"chunks": self.chunks, "dl_avg": self.dl_avg}, fb, indent=4)
         with open(top / "idfs.json", mode='w') as fb:
             json.dump(self.idfs, fb, indent=4)
+        with open(top / "vector_index.json", mode="w") as fb:
+            json.dump(self.vector_index, fb, indent=4)
+
         print("\033[1;35mIngestion complete! Indices saved under data/processed/\033[0m")
 
     def set_idfs(self) -> None:
         #idf = log(1 + (N - df + 0.5) / (df + 0.5))
         for term, chunks in self.df.items():
             df = len(chunks)
-            N = len(self.chunks)
+            n = len(self.chunks)
             self.idfs.update({
-                term: log(1 + (N - df + 0.5) / (df + 0.5))
+                term: log(1 + (n - df + 0.5) / (df + 0.5))
             })
