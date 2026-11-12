@@ -9,12 +9,16 @@ from .models import (
 from pathlib import Path
 from .stop_words import STOP_WORDS
 from .errors import *
+from sentence_transformers import SentenceTransformer
+from sentence_transformers.util import cos_sim
 
 class Searching:
     def __init__(self) -> None:
         self.idfs: dict[str, float] = {}
         self.chunks: dict[str, list | float] = {}
         self.dl_avg = 0.0
+        self.vector_index: dict[str, list[float]] = {}
+        self.embedding_model = SentenceTransformer("all-MiniLM-L6-v2")
         self.df: dict[str, list[int]] = {}
 
     def load_file(self, path: str) -> dict:
@@ -28,15 +32,34 @@ class Searching:
         except FileNotFoundError:
             raise SearchingError(f"{path} file not found please make sure it's exists.")
 
-    def load_indexing_data(self) -> None:
+    def load_indexing_data(self, is_semantic: bool) -> None:
             data_path = Path("data/processed/")
             if not data_path.exists():
-                raise SearchingError(f"{data_path} Don't Exist Please run make index first.")
-            self.idfs = self.load_file(data_path / "idfs.json")
-            self.df = self.load_file(data_path /"df.json")
+                raise SearchingError(f"{data_path} Don't Exist Please run indexing first.")
+            if is_semantic:
+                self.vector_index = self.load_file(data_path / "vector_index.json")
+                if not self.vector_index:
+                    raise SearchingError("vector index is empty please try run semantic indexing first.")
             data = self.load_file(data_path / "chunks.json")
             self.chunks = data["chunks"]
+            self.idfs = self.load_file(data_path / "idfs.json")
+            self.df = self.load_file(data_path /"df.json")
             self.dl_avg = data['dl_avg']
+
+    def semantic_searching(self, query: str, k: int) -> list[MinimalSource]:
+        query_embedding = self.embedding_model.encode(query)
+        chunks_embedding = list(self.vector_index.values())
+        scores = cos_sim(query_embedding, chunks_embedding).tolist()[0]
+        top_k = sorted(enumerate(scores), key=lambda x: x[1], reverse=True)[:k]
+        search_results = [
+            MinimalSource(
+                file_path=self.chunks[chunk_id]["file_path"],
+                first_character_index=self.chunks[chunk_id]["first_character_index"],
+                last_character_index=self.chunks[chunk_id]["last_character_index"]
+            )
+            for chunk_id, _ in top_k
+        ]
+        return search_results
 
     def save(self, results: StudentSearchResults, save_directory: str) -> None:
         output = Path(save_directory)
@@ -45,17 +68,21 @@ class Searching:
             json.dump(results.model_dump(), fb, indent=4)
         print(f"\033[1;32mSaved student_search_results to {save_directory}\033[0m")
 
-    def search_dataset(self, dataset_path: str, k: int) -> StudentSearchResults:
+    def search_dataset(self, dataset_path: str, is_semantic: bool, k: int) -> StudentSearchResults:
         data_set = self.load_file(dataset_path)
 
         results: list[MinimalSearchResults] = []
         questions = RagDataset(**data_set)
 
         for question in tqdm(questions.rag_questions, desc="Searching", colour="green", unit=" Question"):
+            if is_semantic:
+                sources = self.semantic_searching(question.question, k)
+            else:
+                sources = self.search(question.question, k)
             results.append(MinimalSearchResults(
                 question_id=question.question_id,
                 question=question.question,
-                retrieved_sources=self.search(question.question, k)
+                retrieved_sources=sources
             ))
         return StudentSearchResults(search_results=results, k=k)
 

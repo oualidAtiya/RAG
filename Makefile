@@ -16,6 +16,8 @@ debug:
 
 index:
 	$(MANAGER) -m src index $(SIZE)
+semantic_indexing:
+	$(MANAGER) -m src semantic_indexing $(SIZE)
 
 search:
 	$(MANAGER) -m src search $(QUESTION) $(K)
@@ -23,6 +25,13 @@ search_dataset_docs:
 	$(MANAGER) -m src search_dataset ./datasets_public/$(TYPE)/UnansweredQuestions/dataset_docs_$(TYPE).json $(K) $(SEARCH_OUTPUT)
 search_dataset_code:
 	$(MANAGER) -m src search_dataset ./datasets_public/$(TYPE)/UnansweredQuestions/dataset_code_$(TYPE).json $(K) $(SEARCH_OUTPUT)
+
+semantic_searching:
+	$(MANAGER) -m src semantic_searching $(QUESTION) $(K)
+search_dataset_code_semantic:
+	$(MANAGER) -m src search_semantic_dataset ./datasets_public/$(TYPE)/UnansweredQuestions/dataset_code_$(TYPE).json $(K) $(SEARCH_OUTPUT)
+search_dataset_docs_semantic:
+	$(MANAGER) -m src search_semantic_dataset ./datasets_public/$(TYPE)/UnansweredQuestions/dataset_docs_$(TYPE).json $(K) $(SEARCH_OUTPUT)
 
 answer:
 	$(MANAGER) -m src answer $(QUESTION) $(K)

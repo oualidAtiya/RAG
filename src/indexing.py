@@ -11,7 +11,6 @@ class Indexing:
         self.chunking = Chunking(max_size)
         self.chunks = self.chunking.get_all_chunks()
         self.dl_avg = self.chunking.total_length / len(self.chunks)
-        self.embedding_model = SentenceTransformer("all-MiniLM-L6-v2")
         self.idfs: dict[str, float] = {}
         self.df: dict[str: list[int]] = {}
         self.vector_index: dict[int, list[float]] = {}
@@ -26,8 +25,9 @@ class Indexing:
                     self.df[term].append(id)
 
     def semantic_indexing(self) -> None:
+        embedding_model = SentenceTransformer("all-MiniLM-L6-v2")
         chunks = [chunk['content'].strip() for chunk in self.chunks]
-        embeddings = self.embedding_model.encode(chunks, show_progress_bar=True, batch_size=128)
+        embeddings = embedding_model.encode(chunks, show_progress_bar=True, batch_size=128)
         for id, embedding in enumerate(embeddings):
             self.vector_index[id] = embedding.tolist()
 
