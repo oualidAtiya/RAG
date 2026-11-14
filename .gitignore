@@ -2,7 +2,6 @@ __py*
 data/processed
 data/raw/vllm-0.10.1
 data/output
-moulinette-ubuntu
 datasets_public
 src/__py*
 .python*

@@ -11,11 +11,17 @@ from .stop_words import STOP_WORDS
 from .errors import *
 from sentence_transformers import SentenceTransformer
 from sentence_transformers.util import cos_sim
+from enum import Enum
+
+class SearchMode(Enum):
+    KEYWORD = 1
+    SEMANTIC = 2
+    HYBRID = 3
 
 class Searching:
     def __init__(self) -> None:
         self.idfs: dict[str, float] = {}
-        self.chunks: dict[str, list | float] = {}
+        self.chunks: dict[str, int | str] = {}
         self.dl_avg = 0.0
         self.vector_index: dict[str, list[float]] = {}
         self.embedding_model = SentenceTransformer("all-MiniLM-L6-v2")
@@ -32,11 +38,11 @@ class Searching:
         except FileNotFoundError:
             raise SearchingError(f"{path} file not found please make sure it's exists.")
 
-    def load_indexing_data(self, is_semantic: bool) -> None:
+    def load_indexing_data(self, mode: SearchMode) -> None:
             data_path = Path("data/processed/")
             if not data_path.exists():
                 raise SearchingError(f"{data_path} Don't Exist Please run indexing first.")
-            if is_semantic:
+            if mode != SearchMode.KEYWORD:
                 self.vector_index = self.load_file(data_path / "vector_index.json")
                 if not self.vector_index:
                     raise SearchingError("vector index is empty please try run semantic indexing first.")
@@ -52,11 +58,11 @@ class Searching:
         scores = cos_sim(query_embedding, chunks_embedding).tolist()[0]
         top_k = sorted(enumerate(scores), key=lambda x: x[1], reverse=True)[:k]
         search_results = [
-            MinimalSource(
+            (chunk_id, MinimalSource(
                 file_path=self.chunks[chunk_id]["file_path"],
                 first_character_index=self.chunks[chunk_id]["first_character_index"],
                 last_character_index=self.chunks[chunk_id]["last_character_index"]
-            )
+            ))
             for chunk_id, _ in top_k
         ]
         return search_results
@@ -68,17 +74,19 @@ class Searching:
             json.dump(results.model_dump(), fb, indent=4)
         print(f"\033[1;32mSaved student_search_results to {save_directory}\033[0m")
 
-    def search_dataset(self, dataset_path: str, is_semantic: bool, k: int) -> StudentSearchResults:
+    def search_dataset(self, dataset_path: str, mode: SearchMode, k: int) -> StudentSearchResults:
         data_set = self.load_file(dataset_path)
 
         results: list[MinimalSearchResults] = []
         questions = RagDataset(**data_set)
 
         for question in tqdm(questions.rag_questions, desc="Searching", colour="green", unit=" Question"):
-            if is_semantic:
-                sources = self.semantic_searching(question.question, k)
+            if mode == SearchMode.SEMANTIC:
+                sources = [obj for _, obj in self.semantic_searching(question.question, k)]
+            elif mode == SearchMode.KEYWORD:
+                sources = [obj for _, obj in self.search(question.question, k)]
             else:
-                sources = self.search(question.question, k)
+                sources = self.hybrid_searching(question.question, k)
             results.append(MinimalSearchResults(
                 question_id=question.question_id,
                 question=question.question,
@@ -100,7 +108,30 @@ class Searching:
             score += idf * (tf * (k+1) / (k * norm + tf))
         return score
 
-    def search(self, question: str, k: int) -> list[MinimalSource]:
+    def rank_results(self, results: list[tuple[int, MinimalSource]]) -> dict[int, tuple[int, MinimalSource]]:
+        ranked_results = {}
+        for rank, (chunk_id, obj) in enumerate(results, 1):
+            ranked_results[chunk_id] = (rank, obj)
+        return ranked_results
+
+    def hybrid_searching(self, question: str, k: int) -> list[MinimalSource]:
+        keyword_ranking = self.rank_results(self.search(question, k))
+        semantic_ranking = self.rank_results(self.semantic_searching(question, k))
+        rankings = (keyword_ranking, semantic_ranking)
+        chunks_ids = set(chunk_id for rank in rankings for chunk_id in rank.keys())
+        final_score = []
+        for chunk_id in chunks_ids:
+            score = 0
+            for i in range(len(rankings)):
+                if chunk_id not in rankings[i]:
+                    continue
+                rank, obj = rankings[i][chunk_id]
+                score += 1 / (rank + 60)
+            final_score.append((score, obj))
+        top_k = [obj for _, obj in sorted(final_score, key=lambda x: x[0], reverse=True)[:k]]
+        return top_k
+
+    def search(self, question: str, k: int) -> list[tuple[int, MinimalSource]]:
         heap_chunks: list[tuple[float, int]] = []
         chunks_ids: list[int] = []
         pattern = re.compile("[a-z0-9]+")
@@ -120,11 +151,11 @@ class Searching:
             top_k = [heapq.heappop(heap_chunks) for _ in range(k)]
 
         search_results = [
-            MinimalSource(
+            (chunk_id, MinimalSource(
                 file_path=self.chunks[chunk_id]["file_path"],
                 first_character_index=self.chunks[chunk_id]["first_character_index"],
                 last_character_index=self.chunks[chunk_id]["last_character_index"]
-            )
+            ))
             for _, chunk_id in top_k
         ]
         return search_results

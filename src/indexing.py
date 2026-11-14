@@ -34,14 +34,16 @@ class Indexing:
     def save(self) -> None:
         top = Path("data/processed/")
         top.mkdir(exist_ok=True, parents=True)
-        with open(top / "df.json", mode='w') as fb:
-            json.dump(self.df, fb)
         with open(top / "chunks.json", mode='w') as fb:
             json.dump({"chunks": self.chunks, "dl_avg": self.dl_avg}, fb, indent=4)
+        if self.vector_index:
+            with open(top / "vector_index.json", mode="w") as fb:
+                json.dump(self.vector_index, fb, indent=4)
+            return
+        with open(top / "df.json", mode='w') as fb:
+            json.dump(self.df, fb)
         with open(top / "idfs.json", mode='w') as fb:
             json.dump(self.idfs, fb, indent=4)
-        with open(top / "vector_index.json", mode="w") as fb:
-            json.dump(self.vector_index, fb, indent=4)
 
         print("\033[1;35mIngestion complete! Indices saved under data/processed/\033[0m")
 

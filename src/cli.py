@@ -1,4 +1,4 @@
-from .searching import Searching
+from .searching import Searching, SearchMode
 from .generation import Generation
 from .indexing import Indexing
 from .recall import Recall
@@ -20,31 +20,46 @@ class Cli:
     @staticmethod
     def search(question: str, k: int) -> None:
         searcher = Searching()
-        searcher.load_indexing_data(False)
-        results = searcher.search(question, k)
+        searcher.load_indexing_data(SearchMode.KEYWORD)
+        results = [obj for _, obj in searcher.search(question, k)]
         for chunk in results:
             print(f"{chunk.file_path}\033[0;1;33m [{chunk.first_character_index}:{chunk.last_character_index}]\033[0m")
 
     @staticmethod
     def semantic_searching(question: str, k: int = 5) -> None:
         searcher = Searching()
-        searcher.load_indexing_data(True)
-        results = searcher.semantic_searching(question, k)
+        searcher.load_indexing_data(SearchMode.SEMANTIC)
+        results = [obj for _, obj in searcher.semantic_searching(question, k)]
+        for chunk in results:
+            print(f"{chunk.file_path}\033[0;1;33m [{chunk.first_character_index}:{chunk.last_character_index}]\033[0m")
+
+    @staticmethod
+    def hybrid_searching(question: str, k: int = 5) -> None:
+        searcher = Searching()
+        searcher.load_indexing_data(SearchMode.HYBRID)
+        results = searcher.hybrid_searching(question, k)
         for chunk in results:
             print(f"{chunk.file_path}\033[0;1;33m [{chunk.first_character_index}:{chunk.last_character_index}]\033[0m")
 
     @staticmethod
     def search_dataset(dataset_path: str, k: int, save_directory: int) -> None:
         searcher = Searching()
-        searcher.load_indexing_data(False)
-        results = searcher.search_dataset(dataset_path, False, k)
+        searcher.load_indexing_data(SearchMode.KEYWORD)
+        results = searcher.search_dataset(dataset_path, SearchMode.KEYWORD, k)
         searcher.save(results, save_directory)
 
     @staticmethod
     def search_semantic_dataset(dataset_path: str, k: int, save_directory: int) -> None:
         searcher = Searching()
-        searcher.load_indexing_data(True)
-        results = searcher.search_dataset(dataset_path, True, k)
+        searcher.load_indexing_data(SearchMode.SEMANTIC)
+        results = searcher.search_dataset(dataset_path, SearchMode.SEMANTIC, k)
+        searcher.save(results, save_directory)
+
+    @staticmethod
+    def search_hybrid_dataset(dataset_path: str, k: int, save_directory: int) -> None:
+        searcher = Searching()
+        searcher.load_indexing_data(SearchMode.HYBRID)
+        results = searcher.search_dataset(dataset_path, SearchMode.HYBRID, k)
         searcher.save(results, save_directory)
 
     @staticmethod
@@ -56,7 +71,7 @@ class Cli:
     @staticmethod
     def answer(query: str, k: int) -> None:
         searcher = Searching()
-        searcher.load_indexing_data(False)
+        searcher.load_indexing_data(SearchMode.KEYWORD)
         sources = searcher.search(query, k)
         generation = Generation()
         answer = generation.answer(query, sources)
