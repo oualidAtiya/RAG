@@ -12,17 +12,32 @@ class Indexing:
         self.chunks = self.chunking.get_all_chunks()
         self.dl_avg = self.count_dl_avg()
         self.idfs: dict[str, float] = {}
-        self.df: dict[str: list[int]] = {}
+        self.df: dict[str: list[int]] = self.load_df()
         self.flat_index: dict[int, list[float]] = {}
+        self.clean_df()
+
+    def load_df(self) -> dict:
+        path = Path("data/processed/df.json")
+        if path.exists():
+            with open(path, mode='r') as fb:
+                return json.load(fb)
+        return {}
+
+    def clean_df(self) -> None:
+        removed_chunks = self.chunking.removed_chunks
+        for id, terms in removed_chunks.items():
+            for term in terms:
+                self.df[term].remove(id)
 
     def count_dl_avg(self) -> float:
         chunks_len = len(self.chunks)
         if chunks_len > 0:
-            return self.chunking.total_length / len(self.chunks)
+            return self.chunking.total_length / chunks_len
         return 0
 
     def lexical_indexing(self) -> None:
-        for id, chunk in enumerate(tqdm(self.chunks, desc="lexical indexing", unit=" Chunk", colour="magenta")):
+        start_index = self.chunking.new_start_index
+        for id, chunk in enumerate(tqdm(self.chunks[start_index:], desc="lexical indexing", unit=" Chunk", colour="magenta")):
             for term in set(chunk['terms']):
                 chunks = self.df.get(term, False)
                 if not chunks:

@@ -17,22 +17,23 @@ class Chunking:
         self.current_hashes = self.get_hashes()
         self.prev_chunks = self.load_chunks()
         self.paths = self.filter_paths()
-        self.removed_ids = self.remove_old_chunks()
+        self.removed_chunks = self.remove_old_chunks()
         self.new_chunks = self.get_chunks(max_size)
+        self.new_start_index = len(self.prev_chunks)
         self.save_hashes()
 
-    def remove_old_chunks(self) -> list[int]:
-        removed_ids = []
+    def remove_old_chunks(self) -> dict[int, list[str]]:
+        removed_chunks = {}
         paths = set(str(path) for paths in self.paths for path in paths)
         if not paths:
-            return []
+            return {}
         chunks_copy = self.prev_chunks.copy()
         for id, chunk in enumerate(chunks_copy):
             if chunk["file_path"] in paths:
                 self.total_length -= chunk['dl']
                 self.prev_chunks.remove(chunk)
-                removed_ids.append(id)
-        return removed_ids
+                removed_chunks[id] = list(chunk['terms'].keys())
+        return removed_chunks
 
     def filter_paths(self) -> tuple[list[Path]]:
         filtered_paths = []
