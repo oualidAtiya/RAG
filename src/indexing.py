@@ -10,10 +10,16 @@ class Indexing:
     def __init__(self, max_size: int) -> None:
         self.chunking = Chunking(max_size)
         self.chunks = self.chunking.get_all_chunks()
-        self.dl_avg = self.chunking.total_length / len(self.chunks)
+        self.dl_avg = self.count_dl_avg()
         self.idfs: dict[str, float] = {}
         self.df: dict[str: list[int]] = {}
-        self.vector_index: dict[int, list[float]] = {}
+        self.flat_index: dict[int, list[float]] = {}
+
+    def count_dl_avg(self) -> float:
+        chunks_len = len(self.chunks)
+        if chunks_len > 0:
+            return self.chunking.total_length / len(self.chunks)
+        return 0
 
     def lexical_indexing(self) -> None:
         for id, chunk in enumerate(tqdm(self.chunks, desc="lexical indexing", unit=" Chunk", colour="magenta")):
@@ -29,16 +35,16 @@ class Indexing:
         chunks = [chunk['content'].strip() for chunk in self.chunks]
         embeddings = embedding_model.encode(chunks, show_progress_bar=True, batch_size=128)
         for id, embedding in enumerate(embeddings):
-            self.vector_index[id] = embedding.tolist()
+            self.flat_index[id] = embedding.tolist()
 
     def save(self) -> None:
         top = Path("data/processed/")
         top.mkdir(exist_ok=True, parents=True)
         with open(top / "chunks.json", mode='w') as fb:
             json.dump({"chunks": self.chunks, "dl_avg": self.dl_avg}, fb, indent=4)
-        if self.vector_index:
-            with open(top / "vector_index.json", mode="w") as fb:
-                json.dump(self.vector_index, fb, indent=4)
+        if self.flat_index:
+            with open(top / "flat_index.json", mode="w") as fb:
+                json.dump(self.flat_index, fb, indent=4)
             return
         with open(top / "df.json", mode='w') as fb:
             json.dump(self.df, fb)
