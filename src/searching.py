@@ -23,7 +23,7 @@ class Searching:
         self.idfs: dict[str, float] = {}
         self.chunks: dict[str, int | str] = {}
         self.dl_avg = 0.0
-        self.vector_index: dict[str, list[float]] = {}
+        self.flat_index: dict[str, list[float]] = {}
         self.embedding_model = SentenceTransformer("all-MiniLM-L6-v2")
         self.df: dict[str, list[int]] = {}
 
@@ -42,19 +42,21 @@ class Searching:
             data_path = Path("data/processed/")
             if not data_path.exists():
                 raise SearchingError(f"{data_path} Don't Exist Please run indexing first.")
+
             if mode != SearchMode.KEYWORD:
-                self.vector_index = self.load_file(data_path / "vector_index.json")
-                if not self.vector_index:
+                self.flat_index = self.load_file(data_path / "flat_index.json")
+                if not self.flat_index:
                     raise SearchingError("vector index is empty please try run semantic indexing first.")
-            data = self.load_file(data_path / "chunks.json")
-            self.chunks = data["chunks"]
+
             self.idfs = self.load_file(data_path / "idfs.json")
             self.df = self.load_file(data_path /"df.json")
+            data = self.load_file(data_path / "chunks.json")
+            self.chunks = data["chunks"]
             self.dl_avg = data['dl_avg']
 
     def semantic_searching(self, query: str, k: int) -> list[MinimalSource]:
         query_embedding = self.embedding_model.encode(query)
-        chunks_embedding = list(self.vector_index.values())
+        chunks_embedding = list(self.flat_index.values())
         scores = cos_sim(query_embedding, chunks_embedding).tolist()[0]
         top_k = sorted(enumerate(scores), key=lambda x: x[1], reverse=True)[:k]
         search_results = [

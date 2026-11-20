@@ -11,31 +11,41 @@ class Chunking:
     def __init__(self, max_size: int) -> None:
         if not (200 <= max_size <= 2000):
             raise ChunkingError("max size should be between 200 and 2000")
-
-        self.total_length, self.prev_hashes = self.load_prv_data()
+        self.max_size = max_size
+        self.data = self.load_prev_data()
+        self.total_length = self.data['total_length']
+        self.prev_hashes = self.data['prev_hashes']
+        self.prev_chunks = self.data['chunks']
         self.paths = self.get_paths()
         self.current_hashes = self.get_hashes()
-        self.prev_chunks = self.load_chunks()
-        self.paths = self.filter_paths()
+        self.paths = self.new_updated_paths()
         self.removed_chunks = self.remove_old_chunks()
-        self.new_chunks = self.get_chunks(max_size)
+        self.new_chunks = self.get_chunks()
         self.new_start_index = len(self.prev_chunks)
         self.save_hashes()
 
+    def get_deleted_paths(self) -> list[Path]:
+        prev_paths = set(path for paths in self.current_hashes for path in paths)
+        current_paths = set(path for paths in self.prev_hashes for path in paths)
+        return current_paths - prev_paths
+
     def remove_old_chunks(self) -> dict[int, list[str]]:
-        removed_chunks = {}
-        paths = set(str(path) for paths in self.paths for path in paths)
+        removed_chunks, kept_chunks = {}, []
+        py_paths, md_paths, txt_paths = self.paths
+        deleted_new_updated = py_paths + md_paths + txt_paths + list(self.get_deleted_paths())
+        paths = set(str(path) for path in deleted_new_updated)
         if not paths:
             return {}
-        chunks_copy = self.prev_chunks.copy()
-        for id, chunk in enumerate(chunks_copy):
+        for id, chunk in enumerate(self.prev_chunks):
             if chunk["file_path"] in paths:
                 self.total_length -= chunk['dl']
-                self.prev_chunks.remove(chunk)
                 removed_chunks[id] = list(chunk['terms'].keys())
+            else:
+                kept_chunks.append(chunk)
+        self.prev_chunks = kept_chunks
         return removed_chunks
 
-    def filter_paths(self) -> tuple[list[Path]]:
+    def new_updated_paths(self) -> tuple[list[Path]]:
         filtered_paths = []
         for i in range(3):
             if not self.prev_hashes[i]:
@@ -44,7 +54,8 @@ class Chunking:
             new = []
             for path in self.paths[i]:
                 path_str = str(path)
-                if self.current_hashes[i][path_str] != self.prev_hashes[i][path_str]:
+                prev = self.prev_hashes[i].get(path_str, False)
+                if not prev or self.current_hashes[i][path_str] != prev:
                     new.append(path)
             filtered_paths.append(new)
         return tuple(filtered_paths)
@@ -57,12 +68,10 @@ class Chunking:
             self.files_hashes(txt_paths) 
         )
 
-    def load_chunks(self) -> list:
-        path = Path("data/processed/chunks.json")
-        if path.exists():
-            with open(path, mode='r') as fb:
-                data = json.load(fb)
-                return data['chunks']
+    def load_chunks(self, path: str) -> list:
+        with open(path, mode='r') as fb:
+            data = json.load(fb)
+            return data['chunks']
         return []
 
     def files_hashes(self, paths: list[Path]):
@@ -84,31 +93,46 @@ class Chunking:
                 "py_hashes": py_hashes,
                 "md_hashes": md_hashes,
                 "txt_hashes": txt_haches,
-                "total_length": self.total_length
+                "total_length": self.total_length,
+                "max_size": self.max_size
             }, fb, indent=4)
 
-    def load_prv_data(self):
-        path = Path("data/processed/hashes.json")
-        if path.exists():
-            with open(path, mode='r') as fb:
-                data = json.load(fb)
-                return (data["total_length"],
-                    (data["py_hashes"], data["md_hashes"], data["txt_hashes"])
+    def load_prev_data(self):
+        hash_path = Path("data/processed/hashes.json")
+        chunks_path = Path("data/processed/chunks.json")
+        data = {
+            "prev_hashes": ([], [], []),
+            "total_length": 0,
+            "chunks" : [],
+            "is_rebuild": True
+        }
+        if not hash_path.exists() or not chunks_path.exists():
+            return data
+        with open(hash_path, mode='r') as fb:
+            loaded_data = json.load(fb)
+            if loaded_data['max_size'] == self.max_size:
+                data["total_length"] = loaded_data["total_length"]
+                data["prev_hashes"] = (
+                    loaded_data["py_hashes"],
+                    loaded_data["md_hashes"],
+                    loaded_data["txt_hashes"]
                 )
-        return 0, (None, None, None)
+                data["chunks"] = self.load_chunks(str(chunks_path))
+                data["is_rebuild"] = False   
+        return data
 
-    def get_chunks(self, max_size: int) -> tuple[list[dict]]:
+    def get_chunks(self) -> tuple[list[dict]]:
         py_paths, md_paths, txt_paths = self.paths
         py_chunks = self.__get_chunks(
-            max_size, py_paths,
+            self.max_size, py_paths,
             ["\nclass", "\ndef", "\n\n", ""], desc="python"
         )
         md_chunks = self.__get_chunks(
-            max_size, md_paths,
+            self.max_size, md_paths,
             ["\n##", ""], desc="markdown"
         )
         txt_chunks = self.__get_chunks(
-            max_size, txt_paths,
+            self.max_size, txt_paths,
             ["\n\n", ""], desc="text"
         )
         return py_chunks + md_chunks + txt_chunks
@@ -207,5 +231,4 @@ class Chunking:
         return chunks
 
     def get_all_chunks(self) -> list[dict[str, str | int]]:
-        self.prev_chunks.extend(self.new_chunks)
-        return self.prev_chunks
+        return self.prev_chunks + self.new_chunks

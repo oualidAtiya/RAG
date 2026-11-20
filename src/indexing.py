@@ -20,7 +20,9 @@ class Indexing:
         path = Path("data/processed/df.json")
         if path.exists():
             with open(path, mode='r') as fb:
-                return json.load(fb)
+                data = json.load(fb)
+                if not self.chunking.data['is_rebuild']:
+                    return data
         return {}
 
     def clean_df(self) -> None:
@@ -37,7 +39,8 @@ class Indexing:
 
     def lexical_indexing(self) -> None:
         start_index = self.chunking.new_start_index
-        for id, chunk in enumerate(tqdm(self.chunks[start_index:], desc="lexical indexing", unit=" Chunk", colour="magenta")):
+        iterable = tqdm(self.chunks[start_index:], desc="lexical indexing", unit=" Chunk", colour="magenta")
+        for id, chunk in enumerate(iterable, start_index):
             for term in set(chunk['terms']):
                 chunks = self.df.get(term, False)
                 if not chunks:
@@ -47,7 +50,7 @@ class Indexing:
 
     def semantic_indexing(self) -> None:
         embedding_model = SentenceTransformer("all-MiniLM-L6-v2")
-        chunks = [chunk['content'].strip() for chunk in self.chunks]
+        chunks = [chunk['content'].strip() for chunk in self.chunks[:128]]
         embeddings = embedding_model.encode(chunks, show_progress_bar=True, batch_size=128)
         for id, embedding in enumerate(embeddings):
             self.flat_index[id] = embedding.tolist()
