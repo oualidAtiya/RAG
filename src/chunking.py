@@ -1,9 +1,9 @@
-from pathlib import Path
-from tqdm import tqdm
-from collections import Counter
 import re
 import json
 import hashlib
+from pathlib import Path
+from tqdm import tqdm
+from collections import Counter
 from .stop_words import STOP_WORDS
 from .errors import *
 from itertools import count
@@ -44,7 +44,7 @@ class Chunking:
 
     def new_updated_paths(self) -> tuple[list[Path]]:
         filtered_paths = []
-        for i in range(3):
+        for i in range(len(self.paths)):
             if not self.prev_hashes[i]:
                 filtered_paths.append(self.paths[i])
                 continue
@@ -191,12 +191,13 @@ class Chunking:
         for chunk in chunks:
             terms = re.findall(pattern, chunk.lower())
             terms = [term for term in terms if term not in STOP_WORDS]
-            terms.extend(re.findall(pattern, path.name.lower()))  
+            terms.extend(re.findall(pattern, path.name.lower()))
+
             len_terms = len(terms)
             self.total_length += len_terms
             counts = Counter(terms)
             id = next(self.id_counter)
-            self.chunks[int(id)] = {
+            self.chunks[str(id)] = {
                 "file_path": str(path),
                 "first_character_index": offest,
                 "last_character_index": offest + len(chunk),

@@ -23,7 +23,7 @@ class Searching:
         self.idfs: dict[str, float] = {}
         self.chunks: dict[str, int | str] = {}
         self.dl_avg = 0.0
-        self.flat_index: dict[str, list[float]] = {}
+        self.flat_index: list[list[float]] = []
         self.embedding_model = SentenceTransformer("all-MiniLM-L6-v2")
         self.df: dict[str, list[int]] = {}
 
@@ -47,16 +47,16 @@ class Searching:
                 self.flat_index = self.load_file(data_path / "flat_index.json")
                 if not self.flat_index:
                     raise SearchingError("vector index is empty please try run semantic indexing first.")
-
-            self.idfs = self.load_file(data_path / "idfs.json")
-            self.df = self.load_file(data_path /"df.json")
+            if mode != SearchMode.SEMANTIC:
+                self.idfs = self.load_file(data_path / "idfs.json")
+                self.df = self.load_file(data_path /"df.json")
             data = self.load_file(data_path / "chunks.json")
             self.chunks = data["chunks"]
             self.dl_avg = data['dl_avg']
 
     def semantic_searching(self, query: str, k: int) -> list[MinimalSource]:
         query_embedding = self.embedding_model.encode(query)
-        chunks_embedding = list(self.flat_index.values())
+        chunks_embedding = list(self.flat_index)
         scores = cos_sim(query_embedding, chunks_embedding).tolist()[0]
         top_k = sorted(enumerate(scores), key=lambda x: x[1], reverse=True)[:k]
         search_results = [
@@ -137,7 +137,6 @@ class Searching:
         heap_chunks: list[tuple[float, int]] = []
         chunks_ids: list[int] = []
         pattern = re.compile("[a-z0-9]+")
-
         question_terms = re.findall(pattern, question.lower())
         question_terms = [term for term in question_terms if term not in STOP_WORDS]
         for term in question_terms:

@@ -33,6 +33,8 @@ search_dataset_code_semantic:
 search_dataset_docs_semantic:
 	$(MANAGER) -m src search_semantic_dataset ./datasets_public/$(TYPE)/UnansweredQuestions/dataset_docs_$(TYPE).json $(K) $(SEARCH_OUTPUT)
 
+hybrid_searching:
+	$(MANAGER) -m src hybrid_searching $(QUESTION) $(K)
 search_dataset_code_hybrid:
 	$(MANAGER) -m src search_hybrid_dataset ./datasets_public/$(TYPE)/UnansweredQuestions/dataset_code_$(TYPE).json $(K) $(SEARCH_OUTPUT)
 search_dataset_docs_hybrid:

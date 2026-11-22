@@ -18,7 +18,9 @@ def main() -> None:
 if __name__ == '__main__':
     try:
         main()
-    except (ChunkingError, SearchingError) as e:
+    except (ChunkingError, SearchingError, GenerationError, RecallError) as e:
         print(e)
     except ValidationError as errs:
         format_errors(json.loads(errs.json()))
+    except Exception as e:
+        print(e)
