@@ -80,7 +80,7 @@ class Cli:
     @staticmethod
     def answer(query: str, k: int) -> None:
         searcher = LexicalSearching()
-        sources = searcher.search(query, k)
+        sources = [obj for _, obj in searcher.search(query, k)]
         generation = Generation()
         answer = generation.answer(query, sources)
         print(f"\033[1;35mQuestion: {query.capitalize()}\n\033[1;36mAnswer: {answer}\033[0m")

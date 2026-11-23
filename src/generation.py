@@ -102,5 +102,4 @@ class Generation:
                 retrieved_sources=query.retrieved_sources,
                 answer=answer
             ))
-            break
         return StudentSearchResultsAndAnswer(search_results=minimal_answer_results, k=search_results.k)

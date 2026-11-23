@@ -1,6 +1,6 @@
 from .searching import Searching
 from ..models import MinimalSource
-from tqdm import tqdm
+from ..errors import SearchingError
 from sentence_transformers.util import cos_sim
 from sentence_transformers import SentenceTransformer
 
@@ -9,6 +9,13 @@ class SemanticSearching(Searching):
         super().__init__()
         self.embedding_model = SentenceTransformer("all-MiniLM-L6-v2")
         self.flat_index = self.load_indexing_data()
+        self.is_match()
+
+    def is_match(self) -> bool:
+        match = super().is_match(set(self.chunks), set(self.flat_index))
+        if not match:
+            raise SearchingError("a mismatch between flat index chunks and chunks store please run semantic indexing.")
+        return True
 
     def load_indexing_data(self) -> None:
         super().load_indexing_data()

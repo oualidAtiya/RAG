@@ -1,5 +1,6 @@
 from .searching import Searching
 from ..models import MinimalSource
+from ..errors import SearchingError
 import re
 import heapq
 from ..stop_words import STOP_WORDS
@@ -11,6 +12,14 @@ class LexicalSearching(Searching):
         self.df = self.lexical_indexing['df']
         self.idfs = self.lexical_indexing['idfs']
         self.dl_avg = self.lexical_indexing['dl_avg']
+        self.lexical_chunks = self.lexical_indexing['chunks']
+        self.is_match()
+
+    def is_match(self) -> bool:
+        match = super().is_match(set(self.chunks), set(self.lexical_chunks))
+        if not match:
+            raise SearchingError("a mismatch between lexical data and chunks please run lexical indexing.")
+        return True
 
     def load_indexing_data(self) -> None:
         super().load_indexing_data()
@@ -18,6 +27,7 @@ class LexicalSearching(Searching):
         data = {
             "df" : loaded_data['df'],
             "idfs": loaded_data['idfs'],
+            "chunks": loaded_data['chunks'].keys(),
             "dl_avg": self.load_file("data/processed/chunks.json")["dl_avg"]
         }
         return data

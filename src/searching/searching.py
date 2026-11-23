@@ -12,6 +12,9 @@ class Searching(ABC):
     def __init__(self) -> None:
         self.chunks: dict = {}
 
+    def is_match(self, f_ids: set[int], s_ids: set[int]) -> bool:
+        return f_ids == s_ids
+        
     def load_file(self, path: str) -> dict:
         try:
             with open(path, encoding="utf-8") as file:
@@ -51,6 +54,6 @@ class Searching(ABC):
     def save_searching_results(self, results: StudentSearchResults, save_directory: str) -> None:
         output = Path(save_directory)
         output.mkdir(exist_ok=True, parents=True)
-        fb = open(output / "results.json", mode='w')
+        fb = open(output / "search_results.json", mode='w')
         json.dump(results.model_dump(), fb, indent=4)
         print(f"\033[1;32mSaved student_search_results to {save_directory}\033[0m")
