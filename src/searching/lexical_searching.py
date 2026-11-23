@@ -1,0 +1,67 @@
+from .searching import Searching
+from ..models import MinimalSource
+import re
+import heapq
+from ..stop_words import STOP_WORDS
+
+class LexicalSearching(Searching):
+    def __init__(self):
+        super().__init__()
+        self.lexical_indexing = self.load_indexing_data()
+        self.df = self.lexical_indexing['df']
+        self.idfs = self.lexical_indexing['idfs']
+        self.dl_avg = self.lexical_indexing['dl_avg']
+
+    def load_indexing_data(self) -> None:
+        super().load_indexing_data()
+        loaded_data = self.load_file("data/processed/lexical_indexing.json")
+        data = {
+            "df" : loaded_data['df'],
+            "idfs": loaded_data['idfs'],
+            "dl_avg": self.load_file("data/processed/chunks.json")["dl_avg"]
+        }
+        return data
+
+    def bm25(self, id: int, terms: list[str]) -> float:
+        score = 0
+        k = 1.5
+        b = 0.75
+        for term in terms:
+            idf = self.idfs.get(term, 0)
+            tf = self.chunks[id]['terms'].get(term, 0)
+            if not idf or not tf:
+                continue 
+            dl = self.chunks[id]['dl']
+            norm = ((1-b) + b * (dl / self.dl_avg))
+            score += idf * (tf * (k+1) / (k * norm + tf))
+        return score
+
+    def search(self, question: str, k: int) -> list[tuple[int, MinimalSource]]:
+        heap_chunks: list[tuple[float, int]] = []
+        chunks_ids: list[int] = []
+        pattern = re.compile("[a-z0-9]+")
+
+        question_terms = re.findall(pattern, question.lower())
+        question_terms = [term for term in question_terms if term not in STOP_WORDS]
+        for term in question_terms:
+            chunks_ids.extend(self.df.get(term, []))
+
+        chunks_ids = set(chunks_ids)
+        for id in chunks_ids:
+            score = self.bm25(id, question_terms)
+            heapq.heappush(heap_chunks, (-score, id))
+
+        top_k = []
+        if heap_chunks:
+            top_k = [heapq.heappop(heap_chunks) for _ in range(min(k, len(heap_chunks)))]
+
+        search_results = [
+            (chunk_id, MinimalSource(
+                file_path=self.chunks[chunk_id]["file_path"],
+                first_character_index=self.chunks[chunk_id]["first_character_index"],
+                last_character_index=self.chunks[chunk_id]["last_character_index"]
+            ))
+            for _, chunk_id in top_k
+        ]
+        return search_results
+

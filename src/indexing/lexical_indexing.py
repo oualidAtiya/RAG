@@ -1,4 +1,3 @@
-from __future__ import annotations
 import json
 from tqdm import tqdm
 from pathlib import Path

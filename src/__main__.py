@@ -1,5 +1,7 @@
 from fire import Fire
 from .cli import Cli
+from rich.traceback import install
+install(show_locals=True)
 from time import time
 from .errors import *
 from pydantic import ValidationError
@@ -22,5 +24,3 @@ if __name__ == '__main__':
         print(e)
     except ValidationError as errs:
         format_errors(json.loads(errs.json()))
-    except Exception as e:
-        print(e)

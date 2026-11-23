@@ -2,7 +2,7 @@ from pydantic import BaseModel, Field
 from typing import List
 import uuid
 
-class MinimalSource(BaseModel): #done
+class MinimalSource(BaseModel):
     file_path: str
     first_character_index: int
     last_character_index: int
@@ -16,14 +16,14 @@ class AnsweredQuestion(UnansweredQuestion):
     answer: str
 
 class RagDataset(BaseModel):
-    rag_questions: List[AnsweredQuestion | UnansweredQuestion] #done
+    rag_questions: List[AnsweredQuestion | UnansweredQuestion]
 
-class MinimalSearchResults(BaseModel): #done
+class MinimalSearchResults(BaseModel):
     question_id: str
     question: str
     retrieved_sources: List[MinimalSource]
 
-class StudentSearchResults(BaseModel): #done
+class StudentSearchResults(BaseModel):
     search_results: List[MinimalSearchResults]
     k: int
 
