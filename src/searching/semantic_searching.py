@@ -6,9 +6,10 @@ from sentence_transformers import SentenceTransformer
 
 class SemanticSearching(Searching):
     def __init__(self):
-        super().__init__()
+        super().__init__("data/processed/semantic_search_cache.json")
         self.embedding_model = SentenceTransformer("all-MiniLM-L6-v2")
         self.flat_index = self.load_indexing_data()
+        self.load_cache()
         self.is_match()
 
     def is_match(self) -> bool:
@@ -23,6 +24,11 @@ class SemanticSearching(Searching):
         return data
 
     def search(self, query: str, k: int) -> list[MinimalSource]:
+        question_hash = self.hash_question(query)
+        cached_sources = self.get_cached_sources(k, question_hash)
+        if cached_sources:
+            return cached_sources
+
         query_embedding = self.embedding_model.encode(query)
         chunks_embedding = list(self.flat_index.values())
         scores = cos_sim(query_embedding, chunks_embedding).tolist()[0]
@@ -37,4 +43,5 @@ class SemanticSearching(Searching):
             )
             for chunk_id, _ in top_k
         ]
+        self.cache[question_hash] = {chunk_id: obj.model_dump() for chunk_id, obj in search_results}
         return search_results

@@ -62,7 +62,7 @@ class Chunking:
         return (
             self.files_hashes(py_paths),
             self.files_hashes(md_paths),
-            self.files_hashes(txt_paths) 
+            self.files_hashes(txt_paths)
         )
 
     def load_chunks(self) -> list:
@@ -149,9 +149,9 @@ class Chunking:
         )
 
     def get_paths(self) -> tuple[list[Path]]:
-        data = Path("data/raw/vllm-0.10.1")
-        if not data.exists():
-            raise ChunkingError("data/raw/vllm-0.10.1: Path Not Exist Try Define One")
+        data = Path("data/raw")
+        if not data.is_dir():
+            raise ChunkingError("data/raw/: Path Not Exist Try Define One")
         py_paths = list(data.rglob("*.py"))
         md_paths = list(data.rglob("*.md"))
         txt_paths = list(data.rglob("*.txt"))

@@ -7,14 +7,48 @@ from ..models import (
 )
 from abc import ABC, abstractmethod
 from tqdm import tqdm
+import hashlib
 
 class Searching(ABC):
-    def __init__(self) -> None:
+    def __init__(self, cache_path: str) -> None:
+        self.cache_path = cache_path
         self.chunks: dict = {}
+        self.old_k: int | None = None
+        self.cache = {}
 
     def is_match(self, f_ids: set[int], s_ids: set[int]) -> bool:
         return f_ids == s_ids
-        
+
+    def load_cache(self) -> None:
+        path = Path(self.cache_path)
+        if path.exists():
+            loaded_data = self.load_file(str(path))
+            self.cache = loaded_data['cache']
+            self.old_k = loaded_data['k']
+
+    def get_cached_sources(self, k: int, question_hash):
+        if self.cache and question_hash in self.cache:
+            sources = self.cache[question_hash]
+            if k <= self.old_k:
+                sources = dict(list(sources.items())[:k])
+                return self.wrap_sources(sources)
+        return None
+
+    def hash_question(self, question: str):
+        hsh = hashlib.sha256(question.encode("utf-8")).hexdigest()
+        return hsh
+
+    def wrap_sources(self, sources: list[dict[int, dict]]) -> list[tuple[int, MinimalSource]]:
+        results = []
+        for chunk_id, chunk in sources.items():
+            minimal = (chunk_id, MinimalSource(
+                file_path=chunk["file_path"],
+                first_character_index=chunk["first_character_index"],
+                last_character_index=chunk["last_character_index"]
+            ))
+            results.append(minimal)
+        return results
+
     def load_file(self, path: str) -> dict:
         try:
             with open(path, encoding="utf-8") as file:
@@ -28,7 +62,7 @@ class Searching(ABC):
 
     def load_indexing_data(self) -> None:
         data_path = Path("data/processed/")
-        if not data_path.exists():
+        if not data_path.is_dir():
             raise SearchingError(f"{data_path} Don't Exist Please Run indexing First")
         self.chunks = self.load_file("data/processed/chunks.json")['chunks']
 
@@ -57,3 +91,7 @@ class Searching(ABC):
         fb = open(output / "search_results.json", mode='w')
         json.dump(results.model_dump(), fb, indent=4)
         print(f"\033[1;32mSaved student_search_results to {save_directory}\033[0m")
+
+    def save_cache(self, k: int) -> None:
+        with open(self.cache_path, mode='w') as fb:
+            json.dump({"cache": self.cache, "k": k}, fb, indent=4)

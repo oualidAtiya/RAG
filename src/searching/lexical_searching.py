@@ -1,18 +1,20 @@
 from .searching import Searching
 from ..models import MinimalSource
 from ..errors import SearchingError
+from ..stop_words import STOP_WORDS
 import re
 import heapq
-from ..stop_words import STOP_WORDS
+import json
 
 class LexicalSearching(Searching):
     def __init__(self):
-        super().__init__()
+        super().__init__("data/processed/lexical_search_cache.json")
         self.lexical_indexing = self.load_indexing_data()
         self.df = self.lexical_indexing['df']
         self.idfs = self.lexical_indexing['idfs']
         self.dl_avg = self.lexical_indexing['dl_avg']
         self.lexical_chunks = self.lexical_indexing['chunks']
+        self.load_cache()
         self.is_match()
 
     def is_match(self) -> bool:
@@ -47,6 +49,11 @@ class LexicalSearching(Searching):
         return score
 
     def search(self, question: str, k: int) -> list[tuple[int, MinimalSource]]:
+        question_hash = self.hash_question(question)
+        cached_sources = self.get_cached_sources(k, question_hash)
+        if cached_sources:
+            return cached_sources
+
         heap_chunks: list[tuple[float, int]] = []
         chunks_ids: list[int] = []
         pattern = re.compile("[a-z0-9]+")
@@ -73,5 +80,5 @@ class LexicalSearching(Searching):
             ))
             for _, chunk_id in top_k
         ]
+        self.cache[question_hash] = {chunk_id: obj.model_dump() for chunk_id, obj in search_results}
         return search_results
-
