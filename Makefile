@@ -1,4 +1,4 @@
-MANAGER = uv run python3
+MANAGER = uv run
 SEARCH_OUTPUT = ./data/output/search_results
 ANSWER_OUTPUT = ./data/output/search_results_and_answer
 SIZE = 2000
@@ -6,10 +6,13 @@ K = 5
 QUESTION = "what's an llm?"
 TYPE = public
 
-run : install index
+run: install index
 
 install:
 	uv sync
+
+serve:
+	$(MANAGER) fastapi dev --entrypoint src.api.main:app
 
 debug:
 	$(MANAGER) -m pdb -m src 
