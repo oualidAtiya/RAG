@@ -6,15 +6,15 @@ from sentence_transformers import SentenceTransformer
 
 
 class SemanticSearching(Searching):
-    def __init__(self):
+    def __init__(self) -> None:
         super().__init__("data/processed/semantic_search_cache.json")
         self.embedding_model = SentenceTransformer("all-MiniLM-L6-v2")
         self.flat_index = self.load_indexing_data()
         self.load_cache()
-        self.is_match()
+        self.is_match(set(self.chunks), set(self.flat_index))
 
-    def is_match(self) -> bool:
-        match = super().is_match(set(self.chunks), set(self.flat_index))
+    def is_match(self, f_ids: set[int], s_ids: set[int]) -> bool:
+        match = super().is_match(f_ids, s_ids)
         if not match:
             raise SearchingError(
                 "a mismatch between flat index chunks "
@@ -22,12 +22,12 @@ class SemanticSearching(Searching):
             )
         return True
 
-    def load_indexing_data(self) -> None:
+    def load_indexing_data(self) -> dict:
         super().load_indexing_data()
         data = self.load_file("data/processed/flat_index.json")
         return data
 
-    def search(self, query: str, k: int) -> list[MinimalSource]:
+    def search(self, query: str, k: int) -> list[tuple[int, MinimalSource]]:
         question_hash = self.hash_question(query)
         cached_sources = self.get_cached_sources(k, question_hash)
         if cached_sources:
@@ -47,7 +47,7 @@ class SemanticSearching(Searching):
                 first_character_index=self.chunks[id][keys[1]],
                 last_character_index=self.chunks[id][keys[2]]
             ))
-            for id in top_k
+            for id, _ in top_k
         ]
         self.cache[question_hash] = {
             chunk_id: obj.model_dump()

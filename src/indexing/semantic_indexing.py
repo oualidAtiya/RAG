@@ -9,12 +9,12 @@ class SemanticIndexing(Indexing):
         super().__init__()
         self.flat_index: dict[int, list[float]] = self.load_flat_index()
 
-    def load_flat_index(self) -> list:
+    def load_flat_index(self) -> dict[int, list[float]]:
         path = Path("data/processed/flat_index.json")
         if path.exists():
             with open(path, mode='r') as fb:
                 data = json.load(fb)
-                return data
+                return dict(data)
         return {}
 
     def clean_flat_index(self) -> None:

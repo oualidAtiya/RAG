@@ -55,7 +55,6 @@ class Cli:
     @staticmethod
     def hybrid_searching(question: str, k: int = 5) -> None:
         searcher = HybridSearching()
-        results = searcher.search(question, k)
         results = [obj for _, obj in searcher.search(question, k)]
         for chunk in results:
             print(f"{chunk.file_path}\033[0;1;33m "
@@ -65,7 +64,7 @@ class Cli:
         searcher.semantic_searching.save_cache(k)
 
     @staticmethod
-    def search_dataset(dataset_path: str, k: int, save_directory: int) -> None:
+    def search_dataset(dataset_path: str, k: int, save_directory: str) -> None:
         searcher = LexicalSearching()
         results = searcher.search_dataset(dataset_path, k)
         searcher.save_searching_results(results, save_directory)
@@ -73,7 +72,7 @@ class Cli:
 
     @staticmethod
     def search_semantic_dataset(
-        dataset_path: str, k: int, save_directory: int
+        dataset_path: str, k: int, save_directory: str
                                ) -> None:
         searcher = SemanticSearching()
         results = searcher.search_dataset(dataset_path, k)
@@ -83,7 +82,7 @@ class Cli:
     @staticmethod
     def search_hybrid_dataset(
         dataset_path: str, k: int,
-        save_directory: int
+        save_directory: str
                              ) -> None:
         searcher = HybridSearching()
         results = searcher.search_dataset(dataset_path, k)

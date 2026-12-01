@@ -7,7 +7,7 @@ import heapq
 
 
 class LexicalSearching(Searching):
-    def __init__(self):
+    def __init__(self) -> None:
         super().__init__("data/processed/lexical_search_cache.json")
         self.lexical_indexing = self.load_indexing_data()
         self.df = self.lexical_indexing['df']
@@ -15,18 +15,18 @@ class LexicalSearching(Searching):
         self.dl_avg = self.lexical_indexing['dl_avg']
         self.lexical_chunks = self.lexical_indexing['chunks']
         self.load_cache()
-        self.is_match()
+        self.is_match(set(self.chunks), set(self.lexical_chunks))
 
-    def is_match(self) -> bool:
-        match = super().is_match(set(self.chunks), set(self.lexical_chunks))
+    def is_match(self, f_ids: set[int], s_ids: set[int]) -> bool:
+        match = super().is_match(f_ids, s_ids)
         if not match:
             raise SearchingError(
                 "a mismatch between lexical data and chunks"
-                "please run lexical indexing."
+                " please run lexical indexing."
             )
         return True
 
-    def load_indexing_data(self) -> None:
+    def load_indexing_data(self) -> dict:
         super().load_indexing_data()
         loaded_data = self.load_file("data/processed/lexical_indexing.json")
         data = {
@@ -69,8 +69,8 @@ class LexicalSearching(Searching):
         for term in question_terms:
             chunks_ids.extend(self.df.get(term, []))
 
-        chunks_ids = set(chunks_ids)
-        for id in chunks_ids:
+        s_chunks_ids = set(chunks_ids)
+        for id in s_chunks_ids:
             score = self.bm25(id, question_terms)
             heapq.heappush(heap_chunks, (-score, id))
 

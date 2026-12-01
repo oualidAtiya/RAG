@@ -15,7 +15,7 @@ class Searching(ABC):
         self.cache_path = cache_path
         self.chunks: dict = {}
         self.old_k: int | None = None
-        self.cache = {}
+        self.cache: dict[str, dict] = {}
 
     def is_match(self, f_ids: set[int], s_ids: set[int]) -> bool:
         return f_ids == s_ids
@@ -27,21 +27,23 @@ class Searching(ABC):
             self.cache = loaded_data['cache']
             self.old_k = loaded_data['k']
 
-    def get_cached_sources(self, k: int, question_hash):
+    def get_cached_sources(
+            self, k: int, question_hash: str
+                          ) -> None | list[tuple[int, MinimalSource]]:
         if self.cache and question_hash in self.cache:
             sources = self.cache[question_hash]
-            if k <= self.old_k:
+            if self.old_k is not None and k <= self.old_k:
                 sources = dict(list(sources.items())[:k])
                 return self.wrap_sources(sources)
         return None
 
-    def hash_question(self, question: str):
+    def hash_question(self, question: str) -> str:
         hsh = hashlib.sha256(question.encode("utf-8")).hexdigest()
         return hsh
 
     def wrap_sources(
             self,
-            sources: list[dict[int, dict]]
+            sources: dict[int, dict]
                     ) -> list[tuple[int, MinimalSource]]:
         results = []
         for chunk_id, chunk in sources.items():
@@ -56,7 +58,7 @@ class Searching(ABC):
     def load_file(self, path: str) -> dict:
         try:
             with open(path, encoding="utf-8") as file:
-                return json.load(file)
+                return dict(json.load(file))
         except IsADirectoryError:
             raise SearchingError(f"{path} is a directory.")
         except PermissionError:
@@ -65,15 +67,16 @@ class Searching(ABC):
             raise SearchingError(f"{path} file not found please "
                                  "make sure it's exists.")
 
-    def load_indexing_data(self) -> None:
+    def load_indexing_data(self) -> dict:
         data_path = Path("data/processed/")
         if not data_path.is_dir():
             raise SearchingError(f"{data_path} Don't Exist Please "
                                  "Run indexing First")
         self.chunks = self.load_file("data/processed/chunks.json")['chunks']
+        return {}
 
     @abstractmethod
-    def search(self, query: str, k: int) -> list[MinimalSource]:
+    def search(self, query: str, k: int) -> list[tuple[int, MinimalSource]]:
         pass
 
     def search_dataset(

@@ -26,7 +26,7 @@ class Generation:
             content = file.read()
         return content
 
-    def format_sources(self, sources: list[MinimalSource]):
+    def format_sources(self, sources: list[MinimalSource]) -> str:
         contents = []
         current_context = 0
         for source in sources:
@@ -44,7 +44,7 @@ class Generation:
         ]
         return "".join(formated)
 
-    def build_prompt(self, query: str, sources: str) -> str:
+    def build_prompt(self, query: str, sources: str) -> list[dict[str, str]]:
         system_prompt = (
             "You are a precise assistant that answers questions\n"
             "using ONLY the provided sources.\n"
@@ -82,7 +82,7 @@ class Generation:
             add_generation_prompt=True,
             enable_thinking=False
         )
-        results = self.pipeline(context)[0]['generated_text']
+        results = self.pipeline(str(context))[0]['generated_text']
         return results
 
     def answer_datasets(

@@ -1,11 +1,4 @@
 __py*
-data/processed
-data/raw/vllm-0.10.1
-data/output
-datasets_public
+data*/
 src/__py*
-.python*
-.venv
-llm_sdk
-.vs*
-.mypy*
+.*

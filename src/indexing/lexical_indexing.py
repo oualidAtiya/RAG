@@ -9,13 +9,13 @@ class LexicalIndexing(Indexing):
     def __init__(self) -> None:
         super().__init__()
         self.indexing_data = self.load_data()
-        self.idfs: dict[str, list[float]] = {}
-        self.df: dict[str: list[int]] = self.indexing_data['df']
+        self.idfs: dict[str, float] = {}
+        self.df: dict[str, list[int]] = self.indexing_data['df']
         self.prev_chunks = self.indexing_data['chunks']
 
     def load_data(self) -> dict:
         path = Path("data/processed/lexical_indexing.json")
-        data = {
+        data: dict = {
             "df": {},
             "chunks": {}
         }

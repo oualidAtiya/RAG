@@ -1,15 +1,19 @@
 from pathlib import Path
 import json
 from .errors import RecallError
-from .models import RagDataset, StudentSearchResults
+from .models import (
+    RagDataset, StudentSearchResults,
+    AnsweredQuestion, MinimalSearchResults,
+    UnansweredQuestion
+)
 
 
 class Recall:
     def __init__(self, results_path: str, dataset_path: str) -> None:
         self.results_path = results_path
         self.dataset_path = dataset_path
-        self.results = []
-        self.dataset = []
+        self.results: list[MinimalSearchResults]
+        self.dataset: list[AnsweredQuestion | UnansweredQuestion]
 
     def evaluate_all(self) -> None:
         top_k = (1, 3, 5, 10)
@@ -28,7 +32,8 @@ class Recall:
     def evaluate(self, top_k: int) -> float:
         score = 0
         for student, true_chunk in zip(self.results, self.dataset):
-            true_source = true_chunk.sources[0]
+            if isinstance(true_chunk, AnsweredQuestion):
+                true_source = true_chunk.sources[0]
             student_sources = student.retrieved_sources
             for current in student_sources[:top_k]:
                 if current.file_path != true_source.file_path:

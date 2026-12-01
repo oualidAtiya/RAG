@@ -16,17 +16,17 @@ class Chunking:
         self.max_size = max_size
         self.data = self.load_prev_data()
         self.id_counter = count(self.data['id_start'])
-        self.total_length = self.data['total_length']
+        self.total_length: int = self.data['total_length']
         self.prev_hashes = self.data['prev_hashes']
         self.chunks = self.data['chunks']
         self.paths = self.get_paths()
         self.current_hashes = self.get_hashes()
         self.paths = self.new_updated_paths()
-        self.removed_chunks = self.remove_old_chunks()
-        self.new_chunks = self.set_chunks()
+        self.remove_old_chunks()
+        self.set_chunks()
         self.dl_avg = self.count_dl_avg()
 
-    def get_deleted_paths(self) -> list[Path]:
+    def get_deleted_paths(self) -> set[Path]:
         prev_paths = set(
             path for paths in self.current_hashes
             for path in paths
@@ -50,7 +50,7 @@ class Chunking:
                 kept_chunks[id] = chunk
         self.chunks = kept_chunks
 
-    def new_updated_paths(self) -> tuple[list[Path]]:
+    def new_updated_paths(self) -> tuple[list[Path], ...]:
         filtered_paths = []
         for i in range(len(self.paths)):
             if not self.prev_hashes[i]:
@@ -73,22 +73,22 @@ class Chunking:
             self.files_hashes(txt_paths)
         )
 
-    def load_chunks(self) -> list:
+    def load_chunks(self) -> dict:
         top = Path("data/processed/chunks.json")
         if not top.exists():
             return {}
         with open(top, mode='r') as fb:
             data = json.load(fb)
-            return data['chunks']
+            return dict(data['chunks'])
 
-    def files_hashes(self, paths: list[Path]):
+    def files_hashes(self, paths: list[Path]) -> dict:
         hashes = {}
         for path in paths:
-            path = str(path)
-            with open(path, mode='r') as file:
+            s_path = str(path)
+            with open(s_path, mode='r') as file:
                 content = file.read()
                 hsh = hashlib.sha256(content.encode("utf-8")).hexdigest()
-                hashes[path] = hsh
+                hashes[s_path] = hsh
         return hashes
 
     def save_hashes(self) -> None:
@@ -119,7 +119,7 @@ class Chunking:
             return self.total_length / chunks_len
         return 0
 
-    def load_prev_data(self):
+    def load_prev_data(self) -> dict:
         hash_path = Path("data/processed/hashes.json")
         chunks_path = Path("data/processed/chunks.json")
         data = {
@@ -143,7 +143,7 @@ class Chunking:
                 data["chunks"] = self.load_chunks()
         return data
 
-    def set_chunks(self) -> tuple[list[dict]]:
+    def set_chunks(self) -> None:
         py_paths, md_paths, txt_paths = self.paths
         self.__set_chunks(
             self.max_size, py_paths,
@@ -158,7 +158,7 @@ class Chunking:
             ["\n\n", ""], desc="text"
         )
 
-    def get_paths(self) -> tuple[list[Path]]:
+    def get_paths(self) -> tuple[list[Path], ...]:
         data = Path("data/raw")
         if not data.is_dir():
             raise ChunkingError("data/raw/: Path Not Exist Try Define One")
@@ -204,7 +204,7 @@ class Chunking:
     def __wrap_chunks(
             self, chunks: list[str],
             path: Path
-                    ) -> list[dict[str, str | int]]:
+                    ) -> None:
         offest = 0
         pattern = re.compile("[a-z0-9]+")
         for chunk in chunks:

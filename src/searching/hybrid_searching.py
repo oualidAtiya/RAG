@@ -5,7 +5,7 @@ from ..models import MinimalSource
 
 
 class HybridSearching(Searching):
-    def __init__(self):
+    def __init__(self) -> None:
         self.lexical_searching = LexicalSearching()
         self.semantic_searching = SemanticSearching()
 
@@ -17,7 +17,7 @@ class HybridSearching(Searching):
             ranked_results[chunk_id] = (rank, obj)
         return ranked_results
 
-    def search(self, question: str, k: int) -> list[MinimalSource]:
+    def search(self, question: str, k: int) -> list[tuple[int, MinimalSource]]:
         keyword_ranking = self.rank_results(
             self.lexical_searching.search(question, k)
         )
@@ -31,7 +31,7 @@ class HybridSearching(Searching):
         )
         final_score = []
         for chunk_id in chunks_ids:
-            score = 0
+            score = 0.0
             for i in range(len(rankings)):
                 if chunk_id not in rankings[i]:
                     continue
