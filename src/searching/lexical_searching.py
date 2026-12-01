@@ -4,7 +4,7 @@ from ..errors import SearchingError
 from ..stop_words import STOP_WORDS
 import re
 import heapq
-import json
+
 
 class LexicalSearching(Searching):
     def __init__(self):
@@ -20,14 +20,17 @@ class LexicalSearching(Searching):
     def is_match(self) -> bool:
         match = super().is_match(set(self.chunks), set(self.lexical_chunks))
         if not match:
-            raise SearchingError("a mismatch between lexical data and chunks please run lexical indexing.")
+            raise SearchingError(
+                "a mismatch between lexical data and chunks"
+                "please run lexical indexing."
+            )
         return True
 
     def load_indexing_data(self) -> None:
         super().load_indexing_data()
         loaded_data = self.load_file("data/processed/lexical_indexing.json")
         data = {
-            "df" : loaded_data['df'],
+            "df": loaded_data['df'],
             "idfs": loaded_data['idfs'],
             "chunks": loaded_data['chunks'].keys(),
             "dl_avg": self.load_file("data/processed/chunks.json")["dl_avg"]
@@ -42,7 +45,7 @@ class LexicalSearching(Searching):
             idf = self.idfs.get(term, 0)
             tf = self.chunks[id]['terms'].get(term, 0)
             if not idf or not tf:
-                continue 
+                continue
             dl = self.chunks[id]['dl']
             norm = ((1-b) + b * (dl / self.dl_avg))
             score += idf * (tf * (k+1) / (k * norm + tf))
@@ -59,7 +62,10 @@ class LexicalSearching(Searching):
         pattern = re.compile("[a-z0-9]+")
 
         question_terms = re.findall(pattern, question.lower())
-        question_terms = [term for term in question_terms if term not in STOP_WORDS]
+        question_terms = [
+            term for term in question_terms
+            if term not in STOP_WORDS
+        ]
         for term in question_terms:
             chunks_ids.extend(self.df.get(term, []))
 
@@ -70,15 +76,20 @@ class LexicalSearching(Searching):
 
         top_k = []
         if heap_chunks:
-            top_k = [heapq.heappop(heap_chunks) for _ in range(min(k, len(heap_chunks)))]
-
-        search_results = [
-            (chunk_id, MinimalSource(
-                file_path=self.chunks[chunk_id]["file_path"],
-                first_character_index=self.chunks[chunk_id]["first_character_index"],
-                last_character_index=self.chunks[chunk_id]["last_character_index"]
+            top_k = [
+                heapq.heappop(heap_chunks)
+                for _ in range(min(k, len(heap_chunks)))
+            ]
+        keys = ("file_path", "first_character_index", "last_character_index")
+        search_results = [(id, MinimalSource(
+                file_path=self.chunks[id][keys[0]],
+                first_character_index=self.chunks[id][keys[1]],
+                last_character_index=self.chunks[id][keys[2]]
             ))
-            for _, chunk_id in top_k
+            for _, id in top_k
         ]
-        self.cache[question_hash] = {chunk_id: obj.model_dump() for chunk_id, obj in search_results}
+        self.cache[question_hash] = {
+            chunk_id: obj.model_dump()
+            for chunk_id, obj in search_results
+        }
         return search_results

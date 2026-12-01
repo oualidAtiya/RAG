@@ -1,16 +1,17 @@
 from transformers import AutoTokenizer, pipeline
+from .errors import GenerationError
 from .models import (
-    MinimalSource, MinimalAnswer, 
+    MinimalSource, MinimalAnswer,
     StudentSearchResults, StudentSearchResultsAndAnswer
 )
 from json import JSONDecodeError, loads, dump
 from pathlib import Path
-from .errors import *
 from pydantic import ValidationError
 from tqdm import tqdm
 
+
 class Generation:
-    def __init__(self, model_name: str ="Qwen/Qwen3-0.6B") -> None:
+    def __init__(self, model_name: str = "Qwen/Qwen3-0.6B") -> None:
         self.pipeline = pipeline(
             task="text-generation", model=model_name,
             return_full_text=False
@@ -19,7 +20,6 @@ class Generation:
         self.context_window = 32768
         self.sources_max_length = 10000
         self.free_context = self.context_window - self.sources_max_length
-
 
     def read_file(self, path: str) -> str:
         with open(path, encoding="utf-8") as file:
@@ -61,12 +61,17 @@ class Generation:
             {"role": "user", "content": prompt},
         ]
 
-    def save(self, results: StudentSearchResultsAndAnswer, save_directory: str) -> None:
+    def save(
+            self,
+            results: StudentSearchResultsAndAnswer,
+            save_directory: str
+            ) -> None:
         path = Path(save_directory)
         path.mkdir(exist_ok=True, parents=True)
         with open(path / "answer_results.json", mode="w") as file:
             dump(results.model_dump(), file, indent=4)
-        print(f"\033[1;32mSaved student_search_results_answers to {save_directory}\033[0m")
+        print("\033[1;32mSaved student_search_results_answers to "
+              f"{save_directory}\033[0m")
 
     def answer(self, query: str, sources: list[MinimalSource]) -> str:
         f_sources = self.format_sources(sources)
@@ -80,7 +85,9 @@ class Generation:
         results = self.pipeline(context)[0]['generated_text']
         return results
 
-    def answer_datasets(self, results_path: str) -> StudentSearchResultsAndAnswer:
+    def answer_datasets(
+            self, results_path: str
+                       ) -> StudentSearchResultsAndAnswer:
         try:
             data = self.read_file(results_path)
             json_data = loads(data)
@@ -94,12 +101,15 @@ class Generation:
 
         questions = search_results.search_results
         minimal_answer_results = []
-        for query in tqdm(questions, colour="#F52776",unit=" Question"):
+        for query in tqdm(questions, colour="#F52776", unit=" Question"):
             answer = self.answer(query.question, query.retrieved_sources)
             minimal_answer_results.append(MinimalAnswer(
-                question_id = query.question_id,
-                question = query.question,
+                question_id=query.question_id,
+                question=query.question,
                 retrieved_sources=query.retrieved_sources,
                 answer=answer
             ))
-        return StudentSearchResultsAndAnswer(search_results=minimal_answer_results, k=search_results.k)
+        return StudentSearchResultsAndAnswer(
+            search_results=minimal_answer_results,
+            k=search_results.k
+        )

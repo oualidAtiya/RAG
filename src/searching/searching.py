@@ -1,13 +1,14 @@
-import json
-from ..errors import *
-from pathlib import Path
+from ..errors import SearchingError
 from ..models import (
     MinimalSource, StudentSearchResults,
     RagDataset, MinimalSearchResults
 )
+import json
+from pathlib import Path
 from abc import ABC, abstractmethod
 from tqdm import tqdm
 import hashlib
+
 
 class Searching(ABC):
     def __init__(self, cache_path: str) -> None:
@@ -38,7 +39,10 @@ class Searching(ABC):
         hsh = hashlib.sha256(question.encode("utf-8")).hexdigest()
         return hsh
 
-    def wrap_sources(self, sources: list[dict[int, dict]]) -> list[tuple[int, MinimalSource]]:
+    def wrap_sources(
+            self,
+            sources: list[dict[int, dict]]
+                    ) -> list[tuple[int, MinimalSource]]:
         results = []
         for chunk_id, chunk in sources.items():
             minimal = (chunk_id, MinimalSource(
@@ -58,25 +62,34 @@ class Searching(ABC):
         except PermissionError:
             raise SearchingError(f"{path} Don't have read permission.")
         except FileNotFoundError:
-            raise SearchingError(f"{path} file not found please make sure it's exists.")
+            raise SearchingError(f"{path} file not found please "
+                                 "make sure it's exists.")
 
     def load_indexing_data(self) -> None:
         data_path = Path("data/processed/")
         if not data_path.is_dir():
-            raise SearchingError(f"{data_path} Don't Exist Please Run indexing First")
+            raise SearchingError(f"{data_path} Don't Exist Please "
+                                 "Run indexing First")
         self.chunks = self.load_file("data/processed/chunks.json")['chunks']
 
     @abstractmethod
     def search(self, query: str, k: int) -> list[MinimalSource]:
         pass
 
-    def search_dataset(self, dataset_path: str, k: int) -> StudentSearchResults:
+    def search_dataset(
+            self,
+            dataset_path: str, k: int
+                      ) -> StudentSearchResults:
         data_set = self.load_file(dataset_path)
-    
+
         results: list[MinimalSearchResults] = []
         questions = RagDataset(**data_set)
 
-        for question in tqdm(questions.rag_questions, desc="Searching", colour="green", unit=" Question"):
+        iterable = tqdm(
+            questions.rag_questions,
+            desc="Searching", colour="green", unit=" Question"
+        )
+        for question in iterable:
             sources = [obj for _, obj in self.search(question.question, k)]
             results.append(MinimalSearchResults(
                 question_id=question.question_id,
@@ -85,12 +98,16 @@ class Searching(ABC):
             ))
         return StudentSearchResults(search_results=results, k=k)
 
-    def save_searching_results(self, results: StudentSearchResults, save_directory: str) -> None:
+    def save_searching_results(
+            self, results: StudentSearchResults,
+            save_directory: str
+                              ) -> None:
         output = Path(save_directory)
         output.mkdir(exist_ok=True, parents=True)
-        fb = open(output / "search_results.json", mode='w')
-        json.dump(results.model_dump(), fb, indent=4)
-        print(f"\033[1;32mSaved student_search_results to {save_directory}\033[0m")
+        with open(output / "search_results.json", mode='w') as fb:
+            json.dump(results.model_dump(), fb, indent=4)
+        print("\033[1;32mSaved student_search_results "
+              f"to {save_directory}\033[0m")
 
     def save_cache(self, k: int) -> None:
         with open(self.cache_path, mode='w') as fb:

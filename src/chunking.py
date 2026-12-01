@@ -1,12 +1,13 @@
+from .stop_words import STOP_WORDS
+from .errors import ChunkingError
 import re
 import json
 import hashlib
 from pathlib import Path
 from tqdm import tqdm
 from collections import Counter
-from .stop_words import STOP_WORDS
-from .errors import *
 from itertools import count
+
 
 class Chunking:
     def __init__(self, max_size: int) -> None:
@@ -26,14 +27,21 @@ class Chunking:
         self.dl_avg = self.count_dl_avg()
 
     def get_deleted_paths(self) -> list[Path]:
-        prev_paths = set(path for paths in self.current_hashes for path in paths)
-        current_paths = set(path for paths in self.prev_hashes for path in paths)
+        prev_paths = set(
+            path for paths in self.current_hashes
+            for path in paths
+        )
+        current_paths = set(
+            path for paths in self.prev_hashes
+            for path in paths
+        )
         return current_paths - prev_paths
 
     def remove_old_chunks(self) -> None:
         kept_chunks = {}
         py_paths, md_paths, txt_paths = self.paths
-        deleted_new_updated = py_paths + md_paths + txt_paths + list(self.get_deleted_paths())
+        deleted_new_updated = py_paths + md_paths + txt_paths
+        deleted_new_updated += list(self.get_deleted_paths())
         paths = set(str(path) for path in deleted_new_updated)
         if not paths:
             return
@@ -94,14 +102,16 @@ class Chunking:
                 "txt_hashes": txt_haches,
                 "total_length": self.total_length,
                 "max_size": self.max_size,
-                "id_start" : next(self.id_counter)
+                "id_start": next(self.id_counter)
             }, fb, indent=4)
 
     def save_chunks(self) -> None:
         top = Path("data/processed/")
         top.mkdir(exist_ok=True, parents=True)
         with open(top / "chunks.json", mode='w') as fb:
-            json.dump({"chunks": self.chunks, "dl_avg": self.dl_avg}, fb, indent=4)
+            json.dump({
+                "chunks": self.chunks, "dl_avg": self.dl_avg
+            }, fb, indent=4)
 
     def count_dl_avg(self) -> float:
         chunks_len = len(self.chunks)
@@ -115,7 +125,7 @@ class Chunking:
         data = {
             "prev_hashes": ([], [], []),
             "total_length": 0,
-            "chunks" : {},
+            "chunks": {},
             "id_start": 0
         }
         if not hash_path.exists() or not chunks_path.exists():
@@ -166,12 +176,18 @@ class Chunking:
         splits = []
         left = 0
         while left < len(text):
-            right = text.find(sep, left+1) if left == 0 else text.find(sep, left+len(sep))
+            if left == 0:
+                right = text.find(sep, left+1)
+            else:
+                right = text.find(sep, left+len(sep))
+
             if right == -1:
                 splits.append(text[left:])
                 return splits
+
             splits.append(text[left:right])
             left = right
+
         return splits
 
     def __merge_chunks(self, chunks: list[str], max_size: int) -> list[str]:
@@ -185,7 +201,10 @@ class Chunking:
                 i += 1
         return chunks
 
-    def __wrap_chunks(self, chunks: list[str], path: Path) -> list[dict[str, str | int]]:
+    def __wrap_chunks(
+            self, chunks: list[str],
+            path: Path
+                    ) -> list[dict[str, str | int]]:
         offest = 0
         pattern = re.compile("[a-z0-9]+")
         for chunk in chunks:
@@ -207,8 +226,15 @@ class Chunking:
             }
             offest += len(chunk)
 
-    def __set_chunks(self, max_size: int, paths: list[Path] ,separators: list[str], desc: str) -> None:
-        for path in tqdm(paths, desc=f"{desc} Chunking", unit=" File", colour="cyan"):
+    def __set_chunks(
+            self, max_size: int, paths: list[Path],
+            separators: list[str], desc: str
+                    ) -> None:
+        iterable = tqdm(
+            paths, desc=f"{desc} Chunking",
+            unit=" File", colour="cyan"
+        )
+        for path in iterable:
             try:
                 content = self.__read_file(path)
             except PermissionError:
@@ -222,7 +248,10 @@ class Chunking:
                 chunks = self.__merge_chunks(chunks, max_size)
             self.__wrap_chunks(chunks, path)
 
-    def __get_file_chunks(self, text: str, max_size: int, separators: list[str]) -> list[str]:
+    def __get_file_chunks(
+            self, text: str, max_size: int,
+            separators: list[str]
+                        ) -> list[str]:
         chunks = []
         current_sep = separators[0]
         if not current_sep:
@@ -235,5 +264,7 @@ class Chunking:
             if len(split) <= max_size:
                 chunks.append(split)
             else:
-                chunks.extend(self.__get_file_chunks(split, max_size, small_separators))
+                chunks.extend(
+                    self.__get_file_chunks(split, max_size, small_separators)
+                             )
         return chunks

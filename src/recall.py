@@ -3,6 +3,7 @@ import json
 from .errors import RecallError
 from .models import RagDataset, StudentSearchResults
 
+
 class Recall:
     def __init__(self, results_path: str, dataset_path: str) -> None:
         self.results_path = results_path
@@ -10,17 +11,19 @@ class Recall:
         self.results = []
         self.dataset = []
 
-    def evaluate_all(self)  -> None:
+    def evaluate_all(self) -> None:
         top_k = (1, 3, 5, 10)
         recalls = {}
-        print("🎯 Evaluation Results \n========================================")
+        print("🎯 Evaluation Results \n=====================================")
         print(f"📊 Questions evaluated: {len(self.dataset)}")
         for k in top_k:
             result = self.evaluate(k)
             recalls[f'recall@{k}'] = result
-            print(f"📈 Recall@{k}:", round(result, 3), f"({round(result*100, 1)}%)")
+            print(
+                f"📈 Recall@{k}:", round(result, 3),
+                f"({round(result*100, 1)}%)"
+            )
         print(recalls)
-
 
     def evaluate(self, top_k: int) -> float:
         score = 0
@@ -30,12 +33,26 @@ class Recall:
             for current in student_sources[:top_k]:
                 if current.file_path != true_source.file_path:
                     continue
-                start_overlap = max(current.first_character_index, true_source.first_character_index)
-                end_overlap = min(current.last_character_index, true_source.last_character_index)
-                intersection = max(0, end_overlap - start_overlap)
+                start_overlap = max(
+                    current.first_character_index,
+                    true_source.first_character_index
+                )
+                end_overlap = min(
+                    current.last_character_index,
+                    true_source.last_character_index
+                )
+                intersection = max(
+                    0, end_overlap - start_overlap
+                )
 
-                current_len = current.last_character_index - current.first_character_index
-                true_len = true_source.last_character_index - true_source.first_character_index
+                current_len = (
+                    current.last_character_index -
+                    current.first_character_index
+                )
+                true_len = (
+                    true_source.last_character_index -
+                    true_source.first_character_index
+                )
                 union = current_len + true_len - intersection
                 iou = intersection / union
                 if iou >= 0.05:

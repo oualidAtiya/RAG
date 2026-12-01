@@ -17,7 +17,7 @@ class LexicalIndexing(Indexing):
         path = Path("data/processed/lexical_indexing.json")
         data = {
             "df": {},
-            "chunks": {} 
+            "chunks": {}
         }
         if path.exists():
             with open(path, mode='r') as fb:
@@ -27,7 +27,9 @@ class LexicalIndexing(Indexing):
         return data
 
     def clean_df(self) -> None:
-        removed_ids = self.get_removed_chunks(set(self.prev_chunks), set(self.chunks))
+        removed_ids = self.get_removed_chunks(
+            set(self.prev_chunks), set(self.chunks)
+        )
         for id in removed_ids:
             for term in self.prev_chunks[id]:
                 ids = self.df[term]
@@ -36,8 +38,14 @@ class LexicalIndexing(Indexing):
                     self.df.pop(term)
 
     def index(self) -> None:
-        new_ids = self.get_new_chunks(set(self.prev_chunks), set(self.chunks))
-        for id in tqdm(new_ids, desc="lexical indexing", unit=" Chunk", colour="magenta"):
+        new_ids = self.get_new_chunks(
+            set(self.prev_chunks), set(self.chunks)
+        )
+        iterable = tqdm(
+            new_ids, desc="lexical indexing",
+            unit=" Chunk", colour="magenta"
+        )
+        for id in iterable:
             for term in set(self.chunks[id]['terms']):
                 chunks = self.df.get(term, False)
                 if not chunks:

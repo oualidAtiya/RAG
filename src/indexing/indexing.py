@@ -2,6 +2,7 @@ from pathlib import Path
 import json
 from abc import ABC, abstractmethod
 
+
 class Indexing(ABC):
     def __init__(self) -> None:
         self.chunks = self.load_chunks()
@@ -14,16 +15,23 @@ class Indexing(ABC):
             data = json.load(fb)
             return data['chunks']
 
-    def get_new_chunks(self, prev_chunks: set[int],  current_chunks: set[int]) -> list[int]:
+    def get_new_chunks(
+            self, prev_chunks: set[int],
+            current_chunks: set[int]
+                      ) -> list[int]:
         return current_chunks.difference(prev_chunks)
-    
-    def get_removed_chunks(self, prev_chunks: set[int],  current_chunks: set[int]) -> list[int]:
+
+    def get_removed_chunks(
+            self, prev_chunks: set[int],
+            current_chunks: set[int]
+                          ) -> list[int]:
         return prev_chunks.difference(current_chunks)
-    
+
     @abstractmethod
     def index(self):
         pass
-    
+
     @abstractmethod
     def save_indexing(self):
-        print("\033[1;35mIngestion complete! Indices saved under data/processed/\033[0m")
+        print("\033[1;35mIngestion complete! "
+              "Indices saved under data/processed/\033[0m")
