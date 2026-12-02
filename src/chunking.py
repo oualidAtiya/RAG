@@ -75,7 +75,7 @@ class Chunking:
 
     def load_chunks(self) -> dict:
         top = Path("data/processed/chunks.json")
-        if not top.exists():
+        if not top.is_file():
             return {}
         with open(top, mode='r') as fb:
             data = json.load(fb)
@@ -158,13 +158,29 @@ class Chunking:
             ["\n\n", ""], desc="text"
         )
 
+    def is_readable(self, path: Path) -> bool:
+        try:
+            with open(str(path), mode='r'):
+                return True
+        except PermissionError:
+            return False
+
     def get_paths(self) -> tuple[list[Path], ...]:
         data = Path("data/raw")
         if not data.is_dir():
-            raise ChunkingError("data/raw/: Path Not Exist Try Define One")
-        py_paths = list(data.rglob("*.py"))
-        md_paths = list(data.rglob("*.md"))
-        txt_paths = list(data.rglob("*.txt"))
+            raise ChunkingError("'data/raw/' dir not exist try define one.")
+        py_paths = [
+            path for path in data.rglob("*.py")
+            if self.is_readable(path)
+        ]
+        md_paths = [
+            path for path in data.rglob("*.md")
+            if self.is_readable(path)
+        ]
+        txt_paths = [
+            path for path in data.rglob("*.txt")
+            if self.is_readable(path)
+        ]
         return py_paths, md_paths, txt_paths
 
     def __read_file(self, path: Path) -> str:
@@ -235,17 +251,14 @@ class Chunking:
             unit=" File", colour="cyan"
         )
         for path in iterable:
-            try:
-                content = self.__read_file(path)
-            except PermissionError:
-                print(f"{path} Don't have permission will be ignored")
-                continue
+            content = self.__read_file(path)
 
             if len(content) < max_size:
                 chunks = [content]
             else:
                 chunks = self.__get_file_chunks(content, max_size, separators)
                 chunks = self.__merge_chunks(chunks, max_size)
+
             self.__wrap_chunks(chunks, path)
 
     def __get_file_chunks(
@@ -266,5 +279,5 @@ class Chunking:
             else:
                 chunks.extend(
                     self.__get_file_chunks(split, max_size, small_separators)
-                             )
+                )
         return chunks

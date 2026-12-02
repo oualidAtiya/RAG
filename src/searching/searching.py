@@ -8,6 +8,7 @@ from pathlib import Path
 from abc import ABC, abstractmethod
 from tqdm import tqdm
 import hashlib
+from typing import Any
 
 
 class Searching(ABC):
@@ -55,10 +56,10 @@ class Searching(ABC):
             results.append(minimal)
         return results
 
-    def load_file(self, path: str) -> dict:
+    def load_file(self, path: str) -> Any:
         try:
             with open(path, encoding="utf-8") as file:
-                return dict(json.load(file))
+                return json.load(file)
         except IsADirectoryError:
             raise SearchingError(f"{path} is a directory.")
         except PermissionError:
@@ -66,6 +67,8 @@ class Searching(ABC):
         except FileNotFoundError:
             raise SearchingError(f"{path} file not found please "
                                  "make sure it's exists.")
+        except json.JSONDecodeError:
+            raise SearchingError(f"{path} not a valid json")
 
     def load_indexing_data(self) -> dict:
         data_path = Path("data/processed/")
@@ -84,8 +87,10 @@ class Searching(ABC):
             dataset_path: str, k: int
                       ) -> StudentSearchResults:
         data_set = self.load_file(dataset_path)
-
         results: list[MinimalSearchResults] = []
+
+        if not isinstance(data_set, dict):
+            raise SearchingError(f"'{dataset_path}' should be a dict")
         questions = RagDataset(**data_set)
 
         iterable = tqdm(

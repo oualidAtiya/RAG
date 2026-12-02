@@ -68,11 +68,15 @@ class Recall:
     def load_data(self) -> None:
         results_path = Path(self.results_path)
         dataset_path = Path(self.dataset_path)
-        if not results_path.exists() or not dataset_path.exists():
-            raise RecallError("both paths should be exists and valid.")
+        if not results_path.is_file() or not dataset_path.is_file():
+            raise RecallError("both paths should be exists and valid files.")
         with open(results_path) as fp:
             data = json.load(fp)
+            if not isinstance(data, dict):
+                raise RecallError(f"{results_path} should be a valid dict")
             self.results = StudentSearchResults(**data).search_results
         with open(dataset_path) as fp:
             data = json.load(fp)
+            if not isinstance(data, dict):
+                raise RecallError(f"{dataset_path} should be a valid dict")
             self.dataset = RagDataset(**data).rag_questions

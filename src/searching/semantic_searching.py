@@ -25,7 +25,7 @@ class SemanticSearching(Searching):
     def load_indexing_data(self) -> dict:
         super().load_indexing_data()
         data = self.load_file("data/processed/flat_index.json")
-        return data
+        return dict(data)
 
     def search(self, query: str, k: int) -> list[tuple[int, MinimalSource]]:
         question_hash = self.hash_question(query)

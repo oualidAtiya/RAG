@@ -6,7 +6,6 @@ from .models import (
 )
 from json import JSONDecodeError, loads, dump
 from pathlib import Path
-from pydantic import ValidationError
 from tqdm import tqdm
 
 
@@ -18,8 +17,8 @@ class Generation:
         )
         self.tokenizer = AutoTokenizer.from_pretrained(model_name)
         self.context_window = 32768
-        self.sources_max_length = 10000
-        self.free_context = self.context_window - self.sources_max_length
+        #  800 which is answer tokens + 2000 as a margin
+        self.sources_max_length = self.context_window - 2800
 
     def read_file(self, path: str) -> str:
         with open(path, encoding="utf-8") as file:
@@ -32,11 +31,16 @@ class Generation:
         for source in sources:
             f_index = source.first_character_index
             l_index = source.last_character_index
-            content = self.read_file(source.file_path)[f_index:l_index]
-            contents.append(content)
-            current_context += len(self.tokenizer.encode(content))
-            if current_context > self.sources_max_length:
+            try:
+                content = self.read_file(source.file_path)[f_index:l_index]
+            except (FileNotFoundError, PermissionError, IsADirectoryError):
+                print(f"file error at '{source.file_path}' will be ignored")
+                continue
+            content_tokens = len(self.tokenizer.encode(content))
+            if self.sources_max_length <= current_context + content_tokens:
                 break
+            contents.append(content)
+            current_context += content_tokens
 
         formated = [
             f"<source id={i}>\n{content.strip()}\n</sources>\n"
@@ -74,6 +78,7 @@ class Generation:
               f"{save_directory}\033[0m")
 
     def answer(self, query: str, sources: list[MinimalSource]) -> str:
+        # here i think i'll add when there's no sources
         f_sources = self.format_sources(sources)
         prompt = self.build_prompt(query, f_sources)
         context = self.tokenizer.apply_chat_template(
@@ -82,7 +87,9 @@ class Generation:
             add_generation_prompt=True,
             enable_thinking=False
         )
-        results = self.pipeline(str(context))[0]['generated_text']
+        results = self.pipeline(
+            str(context), max_new_tokens=800
+        )[0]['generated_text']
         return results
 
     def answer_datasets(
@@ -91,13 +98,13 @@ class Generation:
         try:
             data = self.read_file(results_path)
             json_data = loads(data)
+            if not isinstance(json_data, dict):
+                raise GenerationError(f'{results_path} should be a dict')
             search_results = StudentSearchResults(**json_data)
         except (FileNotFoundError, PermissionError, IsADirectoryError):
             raise GenerationError("error from generation (file)")
         except JSONDecodeError:
-            raise GenerationError("error from generation (json)")
-        except ValidationError:
-            raise GenerationError("error from generation (pydantic)")
+            raise GenerationError(f'{results_path} not valid json')
 
         questions = search_results.search_results
         minimal_answer_results = []
