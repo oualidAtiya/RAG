@@ -17,7 +17,6 @@ class Generation:
         )
         self.tokenizer = AutoTokenizer.from_pretrained(model_name)
         self.context_window = 32768
-        #  800 which is answer tokens + 2000 as a margin
         self.sources_max_length = self.context_window - 2800
 
     def read_file(self, path: str) -> str:
@@ -78,7 +77,6 @@ class Generation:
               f"{save_directory}\033[0m")
 
     def answer(self, query: str, sources: list[MinimalSource]) -> str:
-        # here i think i'll add when there's no sources
         f_sources = self.format_sources(sources)
         prompt = self.build_prompt(query, f_sources)
         context = self.tokenizer.apply_chat_template(
@@ -102,7 +100,7 @@ class Generation:
                 raise GenerationError(f'{results_path} should be a dict')
             search_results = StudentSearchResults(**json_data)
         except (FileNotFoundError, PermissionError, IsADirectoryError):
-            raise GenerationError("error from generation (file)")
+            raise GenerationError(f"file error '{results_path}'.")
         except JSONDecodeError:
             raise GenerationError(f'{results_path} not valid json')
 

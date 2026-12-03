@@ -8,7 +8,7 @@ import heapq
 
 class LexicalSearching(Searching):
     def __init__(self) -> None:
-        super().__init__("data/processed/lexical_search_cache.json")
+        super().__init__("data/cache/lexical_search_cache.json")
         self.lexical_indexing = self.load_indexing_data()
         self.df = self.lexical_indexing['df']
         self.idfs = self.lexical_indexing['idfs']

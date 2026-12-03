@@ -118,5 +118,7 @@ class Searching(ABC):
               f"to {save_directory}\033[0m")
 
     def save_cache(self, k: int) -> None:
+        path = Path("data/cache")
+        path.mkdir(parents=True, exist_ok=True)
         with open(self.cache_path, mode='w') as fb:
             json.dump({"cache": self.cache, "k": k}, fb, indent=4)

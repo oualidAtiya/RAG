@@ -7,7 +7,7 @@ from sentence_transformers import SentenceTransformer
 
 class SemanticSearching(Searching):
     def __init__(self) -> None:
-        super().__init__("data/processed/semantic_search_cache.json")
+        super().__init__("data/cache/semantic_search_cache.json")
         self.embedding_model = SentenceTransformer("all-MiniLM-L6-v2")
         self.flat_index = self.load_indexing_data()
         self.load_cache()

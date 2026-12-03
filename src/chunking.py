@@ -7,6 +7,8 @@ from pathlib import Path
 from tqdm import tqdm
 from collections import Counter
 from itertools import count
+from pathlib import Path
+import shutil
 
 
 class Chunking:
@@ -37,6 +39,12 @@ class Chunking:
         )
         return current_paths - prev_paths
 
+    def remove_cache(self) -> None:
+        path = Path("data/cache")
+        if not path.is_dir():
+            return
+        shutil.rmtree(path)
+
     def remove_old_chunks(self) -> None:
         kept_chunks = {}
         py_paths, md_paths, txt_paths = self.paths
@@ -45,6 +53,7 @@ class Chunking:
         paths = set(str(path) for path in deleted_new_updated)
         if not paths:
             return
+        self.remove_cache()
         for id, chunk in self.chunks.items():
             if chunk["file_path"] not in paths:
                 kept_chunks[id] = chunk
