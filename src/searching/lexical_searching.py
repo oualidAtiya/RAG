@@ -1,8 +1,7 @@
 from .searching import Searching
 from ..models import MinimalSource
 from ..errors import SearchingError
-from ..stop_words import STOP_WORDS
-import re
+from ..tokenizer import Tokenizer
 import heapq
 
 
@@ -52,20 +51,17 @@ class LexicalSearching(Searching):
         return score
 
     def search(self, question: str, k: int) -> list[tuple[int, MinimalSource]]:
-        question_hash = self.hash_question(question)
+        question_hash = self.hash_question(
+            "".join(Tokenizer.tokenize(question))
+        )
         cached_sources = self.get_cached_sources(k, question_hash)
         if cached_sources:
             return cached_sources
 
         heap_chunks: list[tuple[float, int]] = []
         chunks_ids: list[int] = []
-        pattern = re.compile("[a-z0-9]+")
 
-        question_terms = re.findall(pattern, question.lower())
-        question_terms = [
-            term for term in question_terms
-            if term not in STOP_WORDS
-        ]
+        question_terms = Tokenizer.tokenize(question)
         for term in question_terms:
             chunks_ids.extend(self.df.get(term, []))
 
@@ -89,7 +85,10 @@ class LexicalSearching(Searching):
             for _, id in top_k
         ]
         self.cache[question_hash] = {
-            chunk_id: obj.model_dump()
-            for chunk_id, obj in search_results
+            "k": k,
+            "sources": {
+                chunk_id: obj.model_dump()
+                for chunk_id, obj in search_results
+            }
         }
         return search_results

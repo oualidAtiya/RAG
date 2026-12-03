@@ -9,7 +9,7 @@ app = FastAPI()
 def search(query: str, k: int) -> list[dict]:
     searcher = LexicalSearching()
     sources = [obj for _, obj in searcher.search(query, k)]
-    searcher.save_cache(k)
+    searcher.save_cache()
     return [source.model_dump() for source in sources]
 
 

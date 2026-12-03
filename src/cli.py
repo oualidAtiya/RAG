@@ -57,7 +57,7 @@ class Cli:
 
         searcher = LexicalSearching()
         results = [obj for _, obj in searcher.search(question, k)]
-        searcher.save_cache(k)
+        searcher.save_cache()
         for chunk in results:
             print(f"{chunk.file_path}\033[0;1;33m "
                   f"[{chunk.first_character_index}:"
@@ -74,7 +74,7 @@ class Cli:
             print(f"{chunk.file_path}\033[0;1;33m "
                   f"[{chunk.first_character_index}:"
                   f"{chunk.last_character_index}]\033[0m")
-        searcher.save_cache(k)
+        searcher.save_cache()
 
     @staticmethod
     def hybrid_searching(question: str, k: int = 5) -> None:
@@ -87,8 +87,8 @@ class Cli:
             print(f"{chunk.file_path}\033[0;1;33m "
                   f"[{chunk.first_character_index}:"
                   f"{chunk.last_character_index}]\033[0m")
-        searcher.lexical_searching.save_cache(k)
-        searcher.semantic_searching.save_cache(k)
+        searcher.lexical_searching.save_cache()
+        searcher.semantic_searching.save_cache()
 
     @staticmethod
     def search_dataset(dataset_path: str, k: int, save_directory: str) -> None:
@@ -99,7 +99,7 @@ class Cli:
         searcher = LexicalSearching()
         results = searcher.search_dataset(dataset_path, k)
         searcher.save_searching_results(results, save_directory)
-        searcher.save_cache(k)
+        searcher.save_cache()
 
     @staticmethod
     def search_semantic_dataset(
@@ -112,7 +112,7 @@ class Cli:
         searcher = SemanticSearching()
         results = searcher.search_dataset(dataset_path, k)
         searcher.save_searching_results(results, save_directory)
-        searcher.save_cache(k)
+        searcher.save_cache()
 
     @staticmethod
     def search_hybrid_dataset(
@@ -126,8 +126,8 @@ class Cli:
         searcher = HybridSearching()
         results = searcher.search_dataset(dataset_path, k)
         searcher.save_searching_results(results, save_directory)
-        searcher.lexical_searching.save_cache(k)
-        searcher.semantic_searching.save_cache(k)
+        searcher.lexical_searching.save_cache()
+        searcher.semantic_searching.save_cache()
 
     @staticmethod
     def evaluate(student_search_results_path: str, dataset_path: str) -> None:

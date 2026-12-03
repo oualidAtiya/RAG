@@ -1,13 +1,11 @@
-from .stop_words import STOP_WORDS
 from .errors import ChunkingError
-import re
 import json
 import hashlib
 from pathlib import Path
 from tqdm import tqdm
 from collections import Counter
 from itertools import count
-from pathlib import Path
+from .tokenizer import Tokenizer
 import shutil
 
 
@@ -231,11 +229,9 @@ class Chunking:
             path: Path
                     ) -> None:
         offest = 0
-        pattern = re.compile("[a-z0-9]+")
         for chunk in chunks:
-            terms = re.findall(pattern, chunk.lower())
-            terms = [term for term in terms if term not in STOP_WORDS]
-            terms.extend(re.findall(pattern, path.name.lower()))
+            terms = Tokenizer.tokenize(chunk)
+            terms.extend(Tokenizer.tokenize(path.name))
 
             len_terms = len(terms)
             self.total_length += len_terms

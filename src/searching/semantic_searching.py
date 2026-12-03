@@ -50,7 +50,10 @@ class SemanticSearching(Searching):
             for id, _ in top_k
         ]
         self.cache[question_hash] = {
-            chunk_id: obj.model_dump()
-            for chunk_id, obj in search_results
+            "k": k,
+            "sources": {
+                chunk_id: obj.model_dump()
+                for chunk_id, obj in search_results
+            }
         }
         return search_results

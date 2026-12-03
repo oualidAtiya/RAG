@@ -15,7 +15,6 @@ class Searching(ABC):
     def __init__(self, cache_path: str) -> None:
         self.cache_path = cache_path
         self.chunks: dict = {}
-        self.old_k: int | None = None
         self.cache: dict[str, dict] = {}
 
     def is_match(self, f_ids: set[int], s_ids: set[int]) -> bool:
@@ -24,16 +23,16 @@ class Searching(ABC):
     def load_cache(self) -> None:
         path = Path(self.cache_path)
         if path.exists():
-            loaded_data = self.load_file(str(path))
-            self.cache = loaded_data['cache']
-            self.old_k = loaded_data['k']
+            self.cache = self.load_file(str(path))
 
     def get_cached_sources(
             self, k: int, question_hash: str
                           ) -> None | list[tuple[int, MinimalSource]]:
         if self.cache and question_hash in self.cache:
-            sources = self.cache[question_hash]
-            if self.old_k is not None and k <= self.old_k:
+            question = self.cache[question_hash]
+            sources = question["sources"]
+            old_k = question["k"]
+            if k <= old_k:
                 sources = dict(list(sources.items())[:k])
                 return self.wrap_sources(sources)
         return None
@@ -117,8 +116,8 @@ class Searching(ABC):
         print("\033[1;32mSaved student_search_results "
               f"to {save_directory}\033[0m")
 
-    def save_cache(self, k: int) -> None:
+    def save_cache(self) -> None:
         path = Path("data/cache")
         path.mkdir(parents=True, exist_ok=True)
         with open(self.cache_path, mode='w') as fb:
-            json.dump({"cache": self.cache, "k": k}, fb, indent=4)
+            json.dump(self.cache, fb, indent=4)

@@ -3,7 +3,7 @@ SEARCH_OUTPUT = ./data/output/search_results
 ANSWER_OUTPUT = ./data/output/search_results_and_answer
 SIZE = 2000
 K = 5
-QUESTION = "what's an llm?"
+QUESTION = what's an llm?
 TYPE = public
 
 run: install index
@@ -23,28 +23,28 @@ semantic_indexing:
 	$(MANAGER) -m src semantic_indexing $(SIZE)
 
 search:
-	$(MANAGER) -m src search $(QUESTION) $(K)
+	$(MANAGER) -m src search "$(QUESTION)" $(K)
 search_dataset_docs:
 	$(MANAGER) -m src search_dataset ./datasets_public/$(TYPE)/UnansweredQuestions/dataset_docs_$(TYPE).json $(K) $(SEARCH_OUTPUT)
 search_dataset_code:
 	$(MANAGER) -m src search_dataset ./datasets_public/$(TYPE)/UnansweredQuestions/dataset_code_$(TYPE).json $(K) $(SEARCH_OUTPUT)
 
 semantic_searching:
-	$(MANAGER) -m src semantic_searching $(QUESTION) $(K)
+	$(MANAGER) -m src semantic_searching "$(QUESTION)" $(K)
 search_dataset_code_semantic:
 	$(MANAGER) -m src search_semantic_dataset ./datasets_public/$(TYPE)/UnansweredQuestions/dataset_code_$(TYPE).json $(K) $(SEARCH_OUTPUT)
 search_dataset_docs_semantic:
 	$(MANAGER) -m src search_semantic_dataset ./datasets_public/$(TYPE)/UnansweredQuestions/dataset_docs_$(TYPE).json $(K) $(SEARCH_OUTPUT)
 
 hybrid_searching:
-	$(MANAGER) -m src hybrid_searching $(QUESTION) $(K)
+	$(MANAGER) -m src hybrid_searching "$(QUESTION)" $(K)
 search_dataset_code_hybrid:
 	$(MANAGER) -m src search_hybrid_dataset ./datasets_public/$(TYPE)/UnansweredQuestions/dataset_code_$(TYPE).json $(K) $(SEARCH_OUTPUT)
 search_dataset_docs_hybrid:
 	$(MANAGER) -m src search_hybrid_dataset ./datasets_public/$(TYPE)/UnansweredQuestions/dataset_docs_$(TYPE).json $(K) $(SEARCH_OUTPUT)
 
 answer:
-	$(MANAGER) -m src answer $(QUESTION) $(K)
+	$(MANAGER) -m src answer "$(QUESTION)" $(K)
 answer_datasets:
 	$(MANAGER) -m src answer_dataset $(SEARCH_OUTPUT)/search_results.json  $(ANSWER_OUTPUT)
 	
