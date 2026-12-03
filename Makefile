@@ -15,7 +15,15 @@ serve:
 	$(MANAGER) fastapi dev --entrypoint src.api.main:app
 
 debug:
-	$(MANAGER) -m pdb -m src 
+	$(MANAGER) -m pdb -m src
+
+clean:
+	@find . -type d -name __pycache__ -exec rm -rf {} +
+	@find . -type d -name .mypy_cache -exec rm -rf {} +
+
+lint: 
+	$(MANAGER) flake8 src/.
+	$(MANAGER) mypy src/. --warn-return-any --warn-unused-ignores --ignore-missing-imports --disallow-untyped-defs --check-untyped-defs
 
 index:
 	$(MANAGER) -m src index $(SIZE)
@@ -48,20 +56,12 @@ answer:
 answer_datasets:
 	$(MANAGER) -m src answer_dataset $(SEARCH_OUTPUT)/search_results.json  $(ANSWER_OUTPUT)
 	
-my_evaluate_code: search_dataset_code
+my_evaluate_code:
 	$(MANAGER) -m src evaluate $(SEARCH_OUTPUT)/search_results.json ./datasets_public/$(TYPE)/AnsweredQuestions/dataset_code_$(TYPE).json
-my_evaluate_docs: search_dataset_docs
+my_evaluate_docs:
 	$(MANAGER) -m src evaluate $(SEARCH_OUTPUT)/search_results.json ./datasets_public/$(TYPE)/AnsweredQuestions/dataset_docs_$(TYPE).json
 
 evaluate_code_search:
 	./moulinette-ubuntu evaluate_student_search_results $(SEARCH_OUTPUT)/search_results.json ./datasets_public/$(TYPE)/AnsweredQuestions/dataset_code_$(TYPE).json
 evaluate_docs_search:
 	./moulinette-ubuntu evaluate_student_search_results $(SEARCH_OUTPUT)/search_results.json ./datasets_public/$(TYPE)/AnsweredQuestions/dataset_docs_$(TYPE).json
-
-clean:
-	@find . -type d -name __pycache__ -exec rm -rf {} +
-	@find . -type d -name .mypy_cache -exec rm -rf {} +
-
-lint: 
-	$(MANAGER) flake8 src/.
-	$(MANAGER) mypy src/. --warn-return-any --warn-unused-ignores --ignore-missing-imports --disallow-untyped-defs --check-untyped-defs

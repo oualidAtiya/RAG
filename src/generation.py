@@ -17,7 +17,7 @@ class Generation:
         )
         self.tokenizer = AutoTokenizer.from_pretrained(model_name)
         self.context_window = 32768
-        self.sources_max_length = self.context_window - 2800
+        self.sources_max_length = self.context_window - 5000
 
     def read_file(self, path: str) -> str:
         with open(path, encoding="utf-8") as file:
@@ -77,6 +77,10 @@ class Generation:
               f"{save_directory}\033[0m")
 
     def answer(self, query: str, sources: list[MinimalSource]) -> str:
+        if len(query) > 2000:
+            raise GenerationError(
+                "according to context window limit this query is too long.")
+
         f_sources = self.format_sources(sources)
         prompt = self.build_prompt(query, f_sources)
         context = self.tokenizer.apply_chat_template(
