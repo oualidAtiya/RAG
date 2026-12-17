@@ -126,6 +126,8 @@ class Recall:
                     true_source.first_character_index
                 )
                 union = current_len + true_len - intersection
+                if union == 0:
+                    continue
                 iou = intersection / union
                 if iou >= 0.05:
                     score += 1

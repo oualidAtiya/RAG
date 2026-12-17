@@ -41,7 +41,7 @@ def format_pydantic_errors(errs: dict) -> None:
         if (err.get('msg', False)):
             print(
                 f"\033[1;96mMessage ({err.get('loc')}): "
-                f"{err.get('msg')}\033[0m"
+                f"{err.get('msg')}\033[0m", file=sys.stderr
             )
 
 
@@ -54,7 +54,10 @@ def format_erros(error: Any) -> None:
     Returns:
         None.
     """
-    print(f"\033[1;31m({error.__class__.__name__}): {error} \033[0m")
+    print(
+        f"\033[1;31m({error.__class__.__name__}): {error} \033[0m",
+        file=sys.stderr
+    )
 
 
 def parse_function_names(name: str) -> None:

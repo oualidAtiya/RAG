@@ -28,6 +28,8 @@ def search(query: str, k: int) -> list[dict]:
         A list of dictionaries, one per retrieved source, in ranked order.
         Each dictionary is the source object's serialized form.
     """
+    if k < 0:
+        return [{"k": f" '{k}' should be no negative integer"}]
     searcher = LexicalSearching()
     sources = [obj for _, obj in searcher.search(query, k)]
     searcher.save_cache()
@@ -50,8 +52,12 @@ def answer(query: str, k: int) -> dict[str, str]:
         A dictionary with two keys: "question", containing the original
         query, and "answer", containing the generated answer text.
     """
+    if k < 0:
+        return {"k": f" '{k}' should be no negative integer"}
+
     searcher = LexicalSearching()
     sources = [obj for _, obj in searcher.search(query, k)]
+    searcher.save_cache()
     generation = Generation()
     answer = generation.answer(query, sources)
     return {"question": query, "answer": answer}

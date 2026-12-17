@@ -96,7 +96,7 @@ class Generation:
             current_context += content_tokens
 
         formated = [
-            f"<source id={i}>\n{content.strip()}\n</sources>\n"
+            f"<source id={i}>\n{content.strip()}\n</source>\n"
             for i, content in enumerate(contents, 1)
         ]
         return "".join(formated)

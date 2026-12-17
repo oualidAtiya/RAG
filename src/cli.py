@@ -34,8 +34,8 @@ def is_valid_int(n: Any) -> None:
     """
     is_bool = isinstance(n, bool)
     is_int = isinstance(n, int)
-    if is_bool or not is_int:
-        raise ValueError(f"'{n}' should be valid integer")
+    if is_bool or not is_int or n < 0:
+        raise ValueError(f"'{n}' should be valid no negative integer")
 
 
 def is_valid_str(s: Any) -> None:

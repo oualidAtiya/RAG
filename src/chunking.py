@@ -125,6 +125,8 @@ class Chunking:
         for id, chunk in self.chunks.items():
             if chunk["file_path"] not in paths:
                 kept_chunks[id] = chunk
+            else:
+                self.total_length -= self.chunks[id]["dl"]
         self.chunks = kept_chunks
 
     def new_updated_paths(self) -> tuple[list[Path], ...]:
