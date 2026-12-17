@@ -1,3 +1,11 @@
+"""Evaluation of search results with the recall metric.
+
+This module provides a class that loads saved search results and a dataset
+of questions with their expected sources, then computes recall at several
+cutoffs. A retrieved source counts as correct when it comes from the same
+file as the expected source and their character ranges overlap enough.
+"""
+
 from pathlib import Path
 import json
 from .errors import RecallError
@@ -8,13 +16,47 @@ from .models import (
 
 
 class Recall:
+    """Evaluator that measures recall of saved search results.
+
+    Holds the paths of the search results and of the dataset. The data
+    itself is loaded later by calling load_data, which must be done before
+    any evaluation.
+
+    Attributes:
+        results_path: The path of the JSON file holding the saved search
+            results.
+        dataset_path: The path of the JSON file holding the dataset of
+            questions and their expected sources.
+        results: A dictionary mapping each question identifier to its list
+            of retrieved sources. Set by load_data.
+        dataset: A dictionary mapping each question identifier to its list
+            of expected sources. Set by load_data.
+    """
+
     def __init__(self, results_path: str, dataset_path: str) -> None:
+        """Initialize the evaluator with the paths of its two input files.
+
+        Args:
+            results_path: The path of the JSON file holding the saved
+                search results.
+            dataset_path: The path of the JSON file holding the dataset of
+                questions and their expected sources.
+        """
         self.results_path = results_path
         self.dataset_path = dataset_path
         self.results: dict[str, list[MinimalSource]]
         self.dataset: dict[str, list]
 
     def evaluate_all(self) -> None:
+        """Compute and display recall at k = 1, 3, 5 and 10.
+
+        For each cutoff, calculates the recall, prints it as a decimal
+        and as a percentage, and finally prints a dictionary containing all
+        the recall values.
+
+        Returns:
+            None.
+        """
         top_k = (1, 3, 5, 10)
         recalls = {}
         for k in top_k:
@@ -27,6 +69,28 @@ class Recall:
         print(recalls)
 
     def evaluate(self, top_k: int) -> float:
+        """Compute the recall of the search results at a given cutoff.
+
+        For each question, looks up its expected sources in the dataset. A
+        question with no expected sources counts as correct. Otherwise, the
+        first expected source is compared with each of the first top_k
+        retrieved sources. A retrieved source is correct if it comes from
+        the same file and the overlap of its character range with the
+        expected one, divided by the size of their union, is at least 0.05.
+        The score is the number of correct questions divided by the number
+        of questions in the dataset.
+
+        Args:
+            top_k: The number of top retrieved sources to consider for each
+                question.
+
+        Returns:
+            The recall as a float between 0 and 1.
+
+        Raises:
+            RecallError: If a question identifier from the search results
+                does not exist in the dataset.
+        """
         score = 0
         for question_id, sources in self.results.items():
             true_sources = self.dataset.get(question_id, False)
@@ -69,6 +133,20 @@ class Recall:
         return score / len(self.dataset)
 
     def load_data(self) -> None:
+        """Load and validate the search results and the dataset.
+
+        Checks that both paths are existing files, then reads the search
+        results and stores, for each question, its retrieved sources in the
+        results attribute. Then reads the dataset and stores, for each
+        answered question, its expected sources in the dataset attribute.
+
+        Returns:
+            None.
+
+        Raises:
+            RecallError: If either path is not an existing file, or if
+                the content of either file is not a dictionary.
+        """
         results_path = Path(self.results_path)
         dataset_path = Path(self.dataset_path)
 
