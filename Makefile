@@ -6,7 +6,7 @@ K = 5
 QUESTION = what's an llm?
 TYPE = public
 
-run: install index
+run: $(MANAGER) -m src index
 
 install:
 	uv sync
@@ -60,8 +60,3 @@ my_evaluate_code:
 	$(MANAGER) -m src evaluate $(SEARCH_OUTPUT)/search_results.json ./datasets_public/$(TYPE)/AnsweredQuestions/dataset_code_$(TYPE).json
 my_evaluate_docs:
 	$(MANAGER) -m src evaluate $(SEARCH_OUTPUT)/search_results.json ./datasets_public/$(TYPE)/AnsweredQuestions/dataset_docs_$(TYPE).json
-
-evaluate_code_search:
-	./moulinette-ubuntu evaluate_student_search_results $(SEARCH_OUTPUT)/search_results.json ./datasets_public/$(TYPE)/AnsweredQuestions/dataset_code_$(TYPE).json
-evaluate_docs_search:
-	./moulinette-ubuntu evaluate_student_search_results $(SEARCH_OUTPUT)/search_results.json ./datasets_public/$(TYPE)/AnsweredQuestions/dataset_docs_$(TYPE).json
